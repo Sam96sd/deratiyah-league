@@ -93,6 +93,7 @@ footer a,.back{color:var(--muted)}
 .abtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .btn{font:600 .95rem var(--body);padding:9px 18px;border-radius:10px;border:0;background:var(--pitch);color:var(--pitch-ink);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--muted);border:1.5px solid var(--line)}
+.btn.danger{background:#c0392b;color:#fff}
 .btn:disabled{opacity:.5}
 .st{font-size:.85rem;color:var(--muted)}
 .st.err{color:#c0392b;font-weight:600}
@@ -305,7 +306,7 @@ async function post(body){
   const r = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
   return r.json();
 }
-let adminPw = null, adminMsg = {};
+let adminPw = null, adminMsg = {}, confirmClear = false, clearMsg = {};
 try { adminPw = sessionStorage.getItem("dorri-pw"); } catch(e){}
 const ERR = {bad_password:"كلمة السر غير صحيحة.", no_password_set:"لم تُضبط كلمة السر في السكربت بعد.", bad_score:"اكتب النتيجتين معًا بأرقام من 0 إلى 99.", bad_request:"طلب غير صالح.", bad_pens:"ركلات الترجيح تُكتب للفريقين معًا، وعند تعادل النتيجة فقط، ولا تنتهي بالتعادل."};
 function renderAdmin(){
@@ -335,7 +336,11 @@ function renderAdmin(){
       <div class="abtns"><button class="btn" data-save="${m.id}">حفظ</button><button class="btn ghost" data-clear="${m.id}">مسح النتيجة</button>
       <span class="st${msg && msg.err ? " err" : ""}">${msg ? esc(msg.t) : ""}</span></div></div>`;
   }
-  el.innerHTML = html + `</div><p style="margin-top:20px"><button class="btn ghost" id="logout">خروج</button></p>${back}`;
+  const wipe = confirmClear
+    ? `<div class="arow" style="margin-top:24px"><p class="st err" style="margin:0 0 10px">سيُمسح كل ما أُدخل من نتائج وفرق الأدوار النهائية، ولا يمكن التراجع. هل أنت متأكد؟</p>
+       <div class="abtns"><button class="btn danger" id="clear-all-yes">نعم، امسح كل النتائج</button><button class="btn ghost" id="clear-all-no">إلغاء</button></div></div>`
+    : `<p style="margin-top:24px"><button class="btn ghost" id="clear-all">مسح كل النتائج</button> <span class="st${clearMsg.err ? " err" : ""}">${esc(clearMsg.t || "")}</span></p>`;
+  el.innerHTML = html + `</div>${wipe}<p style="margin-top:12px"><button class="btn ghost" id="logout">خروج</button></p>${back}`;
 }
 async function saveMatch(id, clear, btn){
   const m = MATCHES.find(x => x.id === id);
@@ -370,6 +375,17 @@ $("v-admin").addEventListener("click", async e => {
     } catch(x){ $("login-st").textContent = "تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية."; }
     $("login-st").className = "st err"; t.disabled = false;
   } else if (t.id === "logout"){ adminPw = null; adminMsg = {}; try { sessionStorage.removeItem("dorri-pw"); } catch(x){} renderAdmin(); }
+  else if (t.id === "clear-all"){ confirmClear = true; clearMsg = {}; renderAdmin(); $("clear-all-yes").scrollIntoView({block:"center"}); }
+  else if (t.id === "clear-all-no"){ confirmClear = false; renderAdmin(); }
+  else if (t.id === "clear-all-yes"){
+    t.disabled = true; t.textContent = "جارٍ المسح…";
+    try {
+      const r = await post({password:adminPw, action:"clear_all"});
+      if (r.ok){ adminMsg = {}; clearMsg = {t:"مُسحت كل النتائج."}; applyScores(r.scores); }
+      else { clearMsg = {t: ERR[r.error] || "تعذّر المسح.", err:true}; if (r.error === "bad_password") adminPw = null; }
+    } catch(x){ clearMsg = {t:"تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية.", err:true}; }
+    confirmClear = false; renderAdmin();
+  }
   else if (t.dataset.save) saveMatch(t.dataset.save, false, t);
   else if (t.dataset.clear) saveMatch(t.dataset.clear, true, t);
 });

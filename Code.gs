@@ -16,6 +16,11 @@ function doPost(e) {
   if (!pw) return out_({ ok: false, error: 'no_password_set' });
   if (typeof b.password !== 'string' || b.password !== pw) { Utilities.sleep(1500); return out_({ ok: false, error: 'bad_password' }); }
   if (b.action === 'check') return out_({ ok: true, scores: read_() });
+  if (b.action === 'clear_all') {
+    var l = LockService.getScriptLock();
+    l.waitLock(10000);
+    try { props_().setProperty('SCORES', '{}'); return out_({ ok: true, scores: {} }); } finally { l.releaseLock(); }
+  }
   if (b.action !== 'save' || !/^m\d{1,3}$/.test(String(b.id))) return out_({ ok: false, error: 'bad_request' });
 
   var num = function (v) { return (v === null || v === '' || v === undefined) ? null : Number(v); };
