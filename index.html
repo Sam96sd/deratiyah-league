@@ -67,20 +67,35 @@ input[type=search]{width:100%;font:1rem var(--body);padding:12px 14px;border:1.5
 .time small{display:block;font:400 .72rem var(--body);color:var(--muted)}
 .teams{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-weight:600}
 .teams .x{color:var(--muted);font-weight:400}
-.teams .score{font-family:var(--display);font-variant-numeric:tabular-nums;direction:ltr}
+.teams .score{font-family:var(--display);font-variant-numeric:tabular-nums;display:inline-flex;gap:5px;color:var(--accent)}
+.teams .score i{font-style:normal;color:var(--muted)}
 .teams mark{background:var(--mark);color:inherit;padding:0 4px;border-radius:4px}
 .meta{display:flex;gap:6px;margin-top:4px}
 .groups{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .g{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .g h3{font-family:var(--display);font-weight:600;font-size:1rem;margin:0;padding:10px 14px;background:var(--pitch);color:var(--pitch-ink)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{padding:9px 6px;text-align:center;border-top:1px solid var(--line)}
+th,td{padding:9px 4px;text-align:center;border-top:1px solid var(--line)}
+td.gd{direction:ltr}
 th{font-size:.75rem;color:var(--muted);font-weight:500;border-top:0}
 td:nth-child(2),th:nth-child(2){text-align:start;font-weight:600}
 td:first-child{color:var(--muted);width:30px}
 tr.q td:first-child{color:var(--pitch);font-weight:700}
 td button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 .note{color:var(--muted);font-size:.85rem;margin-top:10px}
+footer{padding:0 16px 40px;text-align:center;font-size:.85rem}
+footer a,.back{color:var(--muted)}
+.arow{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.aline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600;margin:6px 0 10px}
+.aline input{width:58px;text-align:center;font:600 1.1rem var(--display);padding:8px 4px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.aline select,.pw{font:1rem var(--body);padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);max-width:100%}
+.abtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.btn{font:600 .95rem var(--body);padding:9px 18px;border-radius:10px;border:0;background:var(--pitch);color:var(--pitch-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--muted);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5}
+.st{font-size:.85rem;color:var(--muted)}
+.st.err{color:#c0392b;font-weight:600}
+.login{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -108,33 +123,37 @@ td button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:p
 
   <section id="v-all-matches" hidden></section>
   <section id="v-groups" hidden></section>
+  <section id="v-admin" hidden></section>
 </main>
+<footer class="wrap"><a href="#admin">إدخال النتائج (للمنظّم فقط)</a></footer>
 
 <script>
 /* ================= البيانات: هذا القسم فقط يتغير عند وصول الأسماء والمواعيد الحقيقية ================= */
 const DEMO = true;
+// رابط سكربت النتائج (Apps Script). إذا بقي فارغًا يعمل الموقع بدون نتائج.
+const API = "https://script.google.com/macros/s/AKfycbxxibR-d9YJgO7IAaJ2XwUFOtPgqOYV89FtAeUPhwx2Boyc2okD6vDBw3XydEVJud6i3A/exec";
 const GROUPS = {
   "أ": ["الشباب", "أهلي ديرعطية", "التحدي", "الصعب"],
   "ب": ["أهلي قارة", "فليطة", "الملكي", "السحل"]
 };
-// hs / as: نتيجة الفريق الأول والثاني، تبقى null حتى تُلعب المباراة
+// النتائج لا تُكتب هنا: يدخلها المنظّم من صفحة «إدخال النتائج» وتُحفظ في السكربت. لا تغيّر id أي مباراة بعد بدء إدخال النتائج.
 const MATCHES = [
-  {d:"2026-12-12", t:"17:30", g:"أ", h:"الشباب",       a:"أهلي ديرعطية", hs:null, as:null},
-  {d:"2026-12-12", t:"18:30", g:"أ", h:"التحدي",       a:"الصعب",        hs:null, as:null},
-  {d:"2026-12-13", t:"17:30", g:"ب", h:"أهلي قارة",    a:"فليطة",        hs:null, as:null},
-  {d:"2026-12-13", t:"18:30", g:"ب", h:"الملكي",       a:"السحل",        hs:null, as:null},
-  {d:"2026-12-14", t:"17:30", g:"أ", h:"الشباب",       a:"التحدي",       hs:null, as:null},
-  {d:"2026-12-14", t:"18:30", g:"أ", h:"أهلي ديرعطية", a:"الصعب",        hs:null, as:null},
-  {d:"2026-12-15", t:"17:30", g:"ب", h:"أهلي قارة",    a:"الملكي",       hs:null, as:null},
-  {d:"2026-12-15", t:"18:30", g:"ب", h:"فليطة",        a:"السحل",        hs:null, as:null},
-  {d:"2026-12-16", t:"17:30", g:"أ", h:"الشباب",       a:"الصعب",        hs:null, as:null},
-  {d:"2026-12-16", t:"18:30", g:"أ", h:"أهلي ديرعطية", a:"التحدي",       hs:null, as:null},
-  {d:"2026-12-17", t:"17:30", g:"ب", h:"أهلي قارة",    a:"السحل",        hs:null, as:null},
-  {d:"2026-12-17", t:"18:30", g:"ب", h:"فليطة",        a:"الملكي",       hs:null, as:null},
+  {id:"m1", d:"2026-12-12", t:"17:30", g:"أ", h:"الشباب",       a:"أهلي ديرعطية", hs:null, as:null},
+  {id:"m2", d:"2026-12-12", t:"18:30", g:"أ", h:"التحدي",       a:"الصعب",        hs:null, as:null},
+  {id:"m3", d:"2026-12-13", t:"17:30", g:"ب", h:"أهلي قارة",    a:"فليطة",        hs:null, as:null},
+  {id:"m4", d:"2026-12-13", t:"18:30", g:"ب", h:"الملكي",       a:"السحل",        hs:null, as:null},
+  {id:"m5", d:"2026-12-14", t:"17:30", g:"أ", h:"الشباب",       a:"التحدي",       hs:null, as:null},
+  {id:"m6", d:"2026-12-14", t:"18:30", g:"أ", h:"أهلي ديرعطية", a:"الصعب",        hs:null, as:null},
+  {id:"m7", d:"2026-12-15", t:"17:30", g:"ب", h:"أهلي قارة",    a:"الملكي",       hs:null, as:null},
+  {id:"m8", d:"2026-12-15", t:"18:30", g:"ب", h:"فليطة",        a:"السحل",        hs:null, as:null},
+  {id:"m9", d:"2026-12-16", t:"17:30", g:"أ", h:"الشباب",       a:"الصعب",        hs:null, as:null},
+  {id:"m10", d:"2026-12-16", t:"18:30", g:"أ", h:"أهلي ديرعطية", a:"التحدي",       hs:null, as:null},
+  {id:"m11", d:"2026-12-17", t:"17:30", g:"ب", h:"أهلي قارة",    a:"السحل",        hs:null, as:null},
+  {id:"m12", d:"2026-12-17", t:"18:30", g:"ب", h:"فليطة",        a:"الملكي",       hs:null, as:null},
   // الأدوار النهائية: يُكتب اسم الفريق مكان الوصف بعد انتهاء المجموعات
-  {d:"2026-12-19", t:"17:30", stage:"نصف النهائي", h:"أول المجموعة أ", a:"ثاني المجموعة ب", hs:null, as:null},
-  {d:"2026-12-19", t:"18:30", stage:"نصف النهائي", h:"أول المجموعة ب", a:"ثاني المجموعة أ", hs:null, as:null},
-  {d:"2026-12-21", t:"18:30", stage:"النهائي",     h:"الفائز من نصف النهائي الأول", a:"الفائز من نصف النهائي الثاني", hs:null, as:null}
+  {id:"m13", d:"2026-12-19", t:"17:30", stage:"نصف النهائي", h:"أول المجموعة أ", a:"ثاني المجموعة ب", hs:null, as:null},
+  {id:"m14", d:"2026-12-19", t:"18:30", stage:"نصف النهائي", h:"أول المجموعة ب", a:"ثاني المجموعة أ", hs:null, as:null},
+  {id:"m15", d:"2026-12-21", t:"18:30", stage:"النهائي",     h:"الفائز من نصف النهائي الأول", a:"الفائز من نصف النهائي الثاني", hs:null, as:null}
 ];
 /* ====================================================================================================== */
 
@@ -159,7 +178,7 @@ try { const s = localStorage.getItem("dorri-team"); if (TEAMS.includes(s)) selec
 function matchRow(m){
   const name = t => t === selected ? `<mark>${esc(t)}</mark>` : esc(t);
   const played = m.hs != null && m.as != null;
-  const mid = played ? `<span class="score">${m.hs} - ${m.as}</span>` : `<span class="x">×</span>`;
+  const mid = played ? `<span class="score"><b>${m.hs}</b><i>-</i><b>${m.as}</b></span>` : `<span class="x">×</span>`;
   const tag = m.stage ? `<span class="tag ko">${esc(m.stage)}</span>` : `<span class="tag">المجموعة ${esc(m.g)}</span>`;
   const mine = selected && (m.h === selected || m.a === selected);
   return `<div class="m${mine ? " mine" : ""}">
@@ -212,12 +231,12 @@ function renderGroups(){
   $("v-groups").innerHTML = `<h2>المجموعات</h2><div class="groups">` + Object.keys(GROUPS).map(g => {
     const rows = standings(g);
     return `<div class="g"><h3>المجموعة ${esc(g)}</h3><table>
-      <tr><th>#</th><th>الفريق</th><th>لعب</th><th>فارق</th><th>نقاط</th></tr>
+      <tr><th>#</th><th>الفريق</th><th>لعب</th><th>له</th><th>عليه</th><th>فارق</th><th>نقاط</th></tr>
       ${rows.map((r,i) => `<tr class="${anyPlayed && i < 2 ? "q" : ""}"><td>${i+1}</td>
         <td><button data-team="${esc(r.t)}">${esc(r.t)}</button></td>
-        <td>${r.p}</td><td>${r.gf - r.ga}</td><td>${r.pts}</td></tr>`).join("")}
+        <td>${r.p}</td><td>${r.gf}</td><td>${r.ga}</td><td class="gd">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td><strong>${r.pts}</strong></td></tr>`).join("")}
     </table></div>`;
-  }).join("") + `</div><p class="note">يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
+  }).join("") + `</div><p class="note">له: الأهداف التي سجلها الفريق. عليه: الأهداف التي دخلت مرماه. الفوز 3 نقاط والتعادل نقطة. يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
 }
 
 function pick(t){
@@ -225,14 +244,16 @@ function pick(t){
   try { selected ? localStorage.setItem("dorri-team", selected) : localStorage.removeItem("dorri-team"); } catch(e){}
   renderChips(); renderMine(); renderAll();
 }
-const VIEWS = ["my-team","all-matches","groups"];
+const VIEWS = ["my-team","all-matches","groups","admin"];
 const currentView = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "my-team";
 function show(){
   const v = currentView();
   for (const id of VIEWS){
     $("v-" + id).hidden = id !== v;
-    $("tab-" + id).setAttribute("aria-selected", id === v);
+    const tab = $("tab-" + id);
+    if (tab) tab.setAttribute("aria-selected", id === v);
   }
+  if (v === "admin") renderAdmin();
 }
 document.addEventListener("click", e => {
   const tab = e.target.closest("nav button");
@@ -242,10 +263,89 @@ document.addEventListener("click", e => {
   if (b.closest("#v-groups")){ selected = null; pick(b.dataset.team); location.hash = "my-team"; show(); window.scrollTo(0,0); }
   else pick(b.dataset.team);
 });
-window.addEventListener("hashchange", show);
+window.addEventListener("hashchange", () => { show(); window.scrollTo(0,0); });
+
+/* ---------- النتائج: قراءة من السكربت وإدخال بكلمة سر ---------- */
+MATCHES.forEach(m => { m.h0 = m.h; m.a0 = m.a; });
+function applyScores(sc){
+  for (const m of MATCHES){
+    const s = sc && sc[m.id];
+    m.hs = s && s.hs != null ? s.hs : null;
+    m.as = s && s.as != null ? s.as : null;
+    if (m.stage){ m.h = (s && s.h) || m.h0; m.a = (s && s.a) || m.a0; }
+  }
+  try { localStorage.setItem("dorri-scores", JSON.stringify(sc || {})); } catch(e){}
+  renderMine(); renderAll(); renderGroups();
+}
+async function post(body){
+  const r = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
+  return r.json();
+}
+let adminPw = null, adminMsg = {};
+try { adminPw = sessionStorage.getItem("dorri-pw"); } catch(e){}
+const ERR = {bad_password:"كلمة السر غير صحيحة.", no_password_set:"لم تُضبط كلمة السر في السكربت بعد.", bad_score:"اكتب النتيجتين معًا بأرقام من 0 إلى 99.", bad_request:"طلب غير صالح."};
+function renderAdmin(){
+  const el = $("v-admin");
+  const back = `<p><a class="back" href="#my-team">رجوع إلى الجدول</a></p>`;
+  if (!API){ el.innerHTML = `<h2>إدخال النتائج</h2><p class="empty">إدخال النتائج غير مفعّل بعد.</p>${back}`; return; }
+  if (!adminPw){
+    el.innerHTML = `<h2>إدخال النتائج</h2><p class="note">هذه الصفحة لمنظّم الدوري فقط.</p>
+      <div class="login"><input class="pw" type="password" id="pw" placeholder="كلمة السر" autocomplete="off">
+      <button class="btn" id="login">دخول</button></div><p class="st" id="login-st"></p>${back}`;
+    return;
+  }
+  const opt = (cur, ph) => `<option value="">${esc(ph)}</option>` + TEAMS.map(t => `<option${t === cur ? " selected" : ""}>${esc(t)}</option>`).join("");
+  let html = `<h2>إدخال النتائج</h2><p class="note">اكتب أهداف كل فريق ثم اضغط «حفظ». الترتيب يتحدث عند الجميع مباشرة. في نصف النهائي والنهائي اختر الفريقين أولًا.</p>`, last = "";
+  for (const m of sorted){
+    if (m.d !== last){ if (last) html += "</div>"; html += `<div class="day">${dayLabel(m.d)}</div><div class="list">`; last = m.d; }
+    const v = x => x == null ? "" : x;
+    const H = m.stage ? `<select id="h-${m.id}" aria-label="الفريق الأول">${opt(m.h, m.h0)}</select>` : `<span>${esc(m.h)}</span>`;
+    const A = m.stage ? `<select id="a-${m.id}" aria-label="الفريق الثاني">${opt(m.a, m.a0)}</select>` : `<span>${esc(m.a)}</span>`;
+    const msg = adminMsg[m.id];
+    html += `<div class="arow"><span class="tag${m.stage ? " ko" : ""}">${esc(m.stage || "المجموعة " + m.g)}</span>
+      <div class="aline">${H}<input type="number" inputmode="numeric" min="0" max="99" id="hs-${m.id}" value="${v(m.hs)}" aria-label="أهداف ${esc(m.h)}">
+      <span class="x">-</span><input type="number" inputmode="numeric" min="0" max="99" id="as-${m.id}" value="${v(m.as)}" aria-label="أهداف ${esc(m.a)}">${A}</div>
+      <div class="abtns"><button class="btn" data-save="${m.id}">حفظ</button><button class="btn ghost" data-clear="${m.id}">مسح النتيجة</button>
+      <span class="st${msg && msg.err ? " err" : ""}">${msg ? esc(msg.t) : ""}</span></div></div>`;
+  }
+  el.innerHTML = html + `</div><p style="margin-top:20px"><button class="btn ghost" id="logout">خروج</button></p>${back}`;
+}
+async function saveMatch(id, clear, btn){
+  const m = MATCHES.find(x => x.id === id);
+  const val = k => { const e = $(k + "-" + id); return e ? e.value.trim() : ""; };
+  const body = {password:adminPw, action:"save", id, hs: clear ? null : (val("hs") === "" ? null : Number(val("hs"))), as: clear ? null : (val("as") === "" ? null : Number(val("as")))};
+  if (m.stage){ body.h = val("h") || null; body.a = val("a") || null; }
+  if ((body.hs === null) !== (body.as === null)){ adminMsg = {[id]:{t:ERR.bad_score, err:true}}; renderAdmin(); return; }
+  btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
+  try {
+    const r = await post(body);
+    if (r.ok){ adminMsg = {[id]:{t: clear ? "مُسحت النتيجة." : "تم الحفظ."}}; applyScores(r.scores); }
+    else { adminMsg = {[id]:{t: ERR[r.error] || "تعذّر الحفظ.", err:true}}; if (r.error === "bad_password") adminPw = null; }
+  } catch(e){ adminMsg = {[id]:{t:"تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية.", err:true}}; }
+  renderAdmin();
+}
+$("v-admin").addEventListener("click", async e => {
+  const t = e.target;
+  if (t.id === "login"){
+    const pw = $("pw").value; if (!pw) return;
+    t.disabled = true; $("login-st").className = "st"; $("login-st").textContent = "جارٍ التحقق…";
+    try {
+      const r = await post({password:pw, action:"check"});
+      if (r.ok){ adminPw = pw; try { sessionStorage.setItem("dorri-pw", pw); } catch(x){} applyScores(r.scores); renderAdmin(); return; }
+      $("login-st").textContent = ERR[r.error] || "تعذّر الدخول.";
+    } catch(x){ $("login-st").textContent = "تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية."; }
+    $("login-st").className = "st err"; t.disabled = false;
+  } else if (t.id === "logout"){ adminPw = null; adminMsg = {}; try { sessionStorage.removeItem("dorri-pw"); } catch(x){} renderAdmin(); }
+  else if (t.dataset.save) saveMatch(t.dataset.save, false, t);
+  else if (t.dataset.clear) saveMatch(t.dataset.clear, true, t);
+});
 
 $("demo").hidden = !DEMO;
 renderChips(); renderMine(); renderAll(); renderGroups(); show();
+if (API){
+  try { const c = JSON.parse(localStorage.getItem("dorri-scores") || "null"); if (c) applyScores(c); } catch(e){}
+  fetch(API).then(r => r.json()).then(r => { if (r.ok){ applyScores(r.scores); if (currentView() === "admin" && !document.activeElement.matches("input,select")) renderAdmin(); } }).catch(() => {});
+}
 </script>
 </body>
 </html>
