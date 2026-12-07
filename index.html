@@ -306,7 +306,15 @@ async function post(body){
   const r = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
   return r.json();
 }
-let adminPw = null, adminMsg = {}, confirmAct = null, clearMsg = {};
+let adminPw = null, adminMsg = {}, confirmAct = null, clearMsg = {}, showLog = false, logRows = null, logPending = null, logMsg = {};
+const stampFmt = new Intl.DateTimeFormat("ar-SY-u-nu-latn", {weekday:"long", day:"numeric", month:"long", hour:"numeric", minute:"2-digit", timeZone:"Asia/Damascus"});
+async function loadLog(){
+  try {
+    const r = await post({password:adminPw, action:"log"});
+    if (r.ok){ logRows = r.log; logMsg = {}; }
+    else { logMsg = {t: ERR[r.error] || "تعذّر فتح السجل.", err:true}; if (r.error === "bad_password") adminPw = null; }
+  } catch(x){ logMsg = {t:"تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية.", err:true}; }
+}
 try { adminPw = sessionStorage.getItem("dorri-pw"); } catch(e){}
 const ERR = {bad_password:"كلمة السر غير صحيحة.", no_password_set:"لم تُضبط كلمة السر في السكربت بعد.", bad_score:"اكتب النتيجتين معًا بأرقام من 0 إلى 99.", bad_request:"طلب غير صالح.", no_backup:"لا توجد نسخة محفوظة للاسترجاع.", bad_pens:"ركلات الترجيح تُكتب للفريقين معًا، وعند تعادل النتيجة فقط، ولا تنتهي بالتعادل."};
 function renderAdmin(){
@@ -344,7 +352,14 @@ function renderAdmin(){
        <div class="abtns"><button class="btn" id="act-yes">نعم، استرجع النتائج</button><button class="btn ghost" id="act-no">إلغاء</button></div></div>`
     : `<div class="abtns" style="margin-top:24px"><button class="btn ghost" id="clear-all">مسح كل النتائج</button><button class="btn ghost" id="restore">استرجاع النتائج قبل آخر مسح</button>
        <span class="st${clearMsg.err ? " err" : ""}">${esc(clearMsg.t || "")}</span></div>`;
-  el.innerHTML = html + `</div>${wipe}<p style="margin-top:12px"><button class="btn ghost" id="logout">خروج</button></p>${back}`;
+  let logHtml = `<p style="margin-top:12px"><button class="btn ghost" id="log-toggle">${showLog ? "إخفاء سجل التعديلات" : "سجل التعديلات"}</button> <span class="st${logMsg.err ? " err" : ""}">${esc(logMsg.t || "")}</span></p>`;
+  if (showLog && logRows){
+    logHtml += logRows.length ? `<div class="list">` + logRows.map(e => `<div class="arow"><div class="st">${esc(stampFmt.format(new Date(e.t)))}</div>
+      <div><strong>${esc(e.act)}</strong>${e.label ? " · " + esc(e.label) : ""}${e.res && e.act.indexOf("استرجاع") < 0 ? ` · <span dir="ltr">${esc(e.res)}</span>` : ""}</div>
+      ${e.has ? `<div class="abtns" style="margin-top:8px"><button class="btn ghost" data-log="${e.n}">${logPending === e.n ? "اضغط مرة ثانية للتأكيد" : (e.act === "مسح كل النتائج" ? "استرجاع النتائج قبل هذا المسح" : "استرجاع النتائج كما كانت هنا")}</button></div>` : ""}</div>`).join("") + `</div>`
+      : `<p class="empty">السجل فارغ.</p>`;
+  }
+  el.innerHTML = html + `</div>${wipe}${logHtml}<p style="margin-top:12px"><button class="btn ghost" id="logout">خروج</button></p>${back}`;
 }
 async function saveMatch(id, clear, btn){
   const m = MATCHES.find(x => x.id === id);
@@ -363,7 +378,7 @@ async function saveMatch(id, clear, btn){
   btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
   try {
     const r = await post(body);
-    if (r.ok){ adminMsg = {[id]:{t: clear ? "مُسحت النتيجة." : "تم الحفظ."}}; applyScores(r.scores); }
+    if (r.ok){ adminMsg = {[id]:{t: clear ? "مُسحت النتيجة." : "تم الحفظ."}}; applyScores(r.scores); showLog = false; }
     else { adminMsg = {[id]:{t: ERR[r.error] || "تعذّر الحفظ.", err:true}}; if (r.error === "bad_password") adminPw = null; }
   } catch(e){ adminMsg = {[id]:{t:"تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية.", err:true}}; }
   renderAdmin();
@@ -387,10 +402,26 @@ $("v-admin").addEventListener("click", async e => {
     t.disabled = true; t.textContent = restore ? "جارٍ الاسترجاع…" : "جارٍ المسح…";
     try {
       const r = await post({password:adminPw, action: restore ? "restore" : "clear_all"});
-      if (r.ok){ adminMsg = {}; clearMsg = {t: restore ? "استُرجعت النتائج." : "مُسحت كل النتائج. يمكنك استرجاعها بزر «استرجاع»."}; applyScores(r.scores); }
+      if (r.ok){ adminMsg = {}; clearMsg = {t: restore ? "استُرجعت النتائج." : "مُسحت كل النتائج. يمكنك استرجاعها بزر «استرجاع»."}; applyScores(r.scores); showLog = false; }
       else { clearMsg = {t: ERR[r.error] || "تعذّر التنفيذ.", err:true}; if (r.error === "bad_password") adminPw = null; }
     } catch(x){ clearMsg = {t:"تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية.", err:true}; }
     confirmAct = null; renderAdmin();
+  }
+  else if (t.id === "log-toggle"){
+    showLog = !showLog; logPending = null;
+    if (showLog){ t.disabled = true; t.textContent = "جارٍ فتح السجل…"; await loadLog(); if (!logRows) showLog = false; }
+    renderAdmin();
+  }
+  else if (t.dataset.log){
+    const n = Number(t.dataset.log);
+    if (logPending !== n){ logPending = n; renderAdmin(); return; }
+    t.disabled = true; t.textContent = "جارٍ الاسترجاع…";
+    try {
+      const r = await post({password:adminPw, action:"restore_log", n});
+      if (r.ok){ adminMsg = {}; applyScores(r.scores); await loadLog(); logMsg = {t:"استُرجعت النتائج."}; }
+      else { logMsg = {t: ERR[r.error] || "تعذّر الاسترجاع.", err:true}; if (r.error === "bad_password") adminPw = null; }
+    } catch(x){ logMsg = {t:"تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية.", err:true}; }
+    logPending = null; renderAdmin();
   }
   else if (t.dataset.save) saveMatch(t.dataset.save, false, t);
   else if (t.dataset.clear) saveMatch(t.dataset.clear, true, t);

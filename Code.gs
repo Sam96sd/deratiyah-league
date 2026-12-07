@@ -3,12 +3,26 @@
  * كلمة السر: Project Settings > Script properties > ADMIN_PASSWORD
  * SCORES  = النتائج الحالية JSON: { "m1": {hs:5, as:4}, "m13": {h:"الشباب", a:"فليطة", hs:2, as:2, hp:4, ap:3} }  (hp/ap = ركلات الترجيح)
  * BACKUP  = نسخة النتائج قبل آخر «مسح الكل» أو «استرجاع»: { t: وقت, s: النتائج }
+ * LOG_0..LOG_99 = سجل آخر 100 عملية (حلقة)، LOG_N = عدّاد. كل سطر: { n, t, act, label, res, s }
+ *   s = النتائج بعد العملية (وفي «مسح كل النتائج»: النتائج قبل المسح)
+ * لا تستعمل أي خدمة تحتاج صلاحية (Sheets/Drive/Mail/UrlFetch): الحساب يحجبها.
  */
 function props_() { return PropertiesService.getScriptProperties(); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function read_() { try { return JSON.parse(props_().getProperty('SCORES') || '{}'); } catch (e) { return {}; } }
 function backup_() { try { return JSON.parse(props_().getProperty('BACKUP') || 'null'); } catch (e) { return null; } }
 function hasData_(s) { return Object.keys(s).length > 0; }
+function addLog_(act, label, res, s) {
+  var p = props_(), n = Number(p.getProperty('LOG_N') || 0);
+  p.setProperty('LOG_' + (n % 100), JSON.stringify({ n: n, t: new Date().toISOString(), act: act, label: label || '', res: res || '', s: s }));
+  p.setProperty('LOG_N', String(n + 1));
+}
+function getLog_() {
+  var all = props_().getProperties(), list = [];
+  for (var k in all) { if (/^LOG_\d+$/.test(k)) { try { list.push(JSON.parse(all[k])); } catch (e) {} } }
+  list.sort(function (x, y) { return y.n - x.n; });
+  return list;
+}
 
 function doGet() { return out_({ ok: true, scores: read_() }); }
 
@@ -19,6 +33,9 @@ function doPost(e) {
   if (!pw) return out_({ ok: false, error: 'no_password_set' });
   if (typeof b.password !== 'string' || b.password !== pw) { Utilities.sleep(1500); return out_({ ok: false, error: 'bad_password' }); }
   if (b.action === 'check') return out_({ ok: true, scores: read_() });
+  if (b.action === 'log') {
+    return out_({ ok: true, log: getLog_().map(function (e) { return { n: e.n, t: e.t, act: e.act, label: e.label, res: e.res, has: hasData_(e.s || {}) }; }) });
+  }
 
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -28,6 +45,7 @@ function doPost(e) {
     if (b.action === 'clear_all') {
       if (hasData_(s)) props_().setProperty('BACKUP', JSON.stringify({ t: new Date().toISOString(), s: s }));
       props_().setProperty('SCORES', '{}');
+      addLog_('مسح كل النتائج', '', '', s);
       return out_({ ok: true, scores: {} });
     }
 
@@ -37,7 +55,18 @@ function doPost(e) {
       props_().setProperty('SCORES', JSON.stringify(bk.s));
       // الحالة الحالية تصبح هي النسخة الاحتياطية، فيمكن التراجع عن الاسترجاع بضغطه مرة ثانية
       if (hasData_(s)) props_().setProperty('BACKUP', JSON.stringify({ t: new Date().toISOString(), s: s }));
+      addLog_('استرجاع ما قبل آخر مسح', '', '', bk.s);
       return out_({ ok: true, scores: bk.s, restoredFrom: bk.t });
+    }
+
+    if (b.action === 'restore_log') {
+      var found = null, list = getLog_();
+      for (var i = 0; i < list.length; i++) { if (list[i].n === Number(b.n)) { found = list[i]; break; } }
+      if (!found || !found.s || !hasData_(found.s)) return out_({ ok: false, error: 'no_backup' });
+      if (hasData_(s)) props_().setProperty('BACKUP', JSON.stringify({ t: new Date().toISOString(), s: s }));
+      props_().setProperty('SCORES', JSON.stringify(found.s));
+      addLog_('استرجاع حالة من السجل', '', found.t, found.s);
+      return out_({ ok: true, scores: found.s });
     }
 
     if (b.action !== 'save' || !/^m\d{1,3}$/.test(String(b.id))) return out_({ ok: false, error: 'bad_request' });
@@ -58,6 +87,9 @@ function doPost(e) {
     if (a) rec.a = a;
     if (Object.keys(rec).length) s[b.id] = rec; else delete s[b.id];
     props_().setProperty('SCORES', JSON.stringify(s));
+    var label = (typeof b.label === 'string') ? b.label.slice(0, 120) : String(b.id);
+    var res = hs === null ? '' : (hs + ' - ' + as + (hp !== null ? ' (ترجيح ' + hp + ' - ' + ap + ')' : ''));
+    addLog_(hs === null ? 'مسح نتيجة أو تعديل الفريقين' : 'حفظ نتيجة', label, res, s);
     return out_({ ok: true, scores: s });
   } finally { lock.releaseLock(); }
 }
