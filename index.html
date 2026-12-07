@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دوري ديرعطية لكرة القدم</title>
+<meta name="claude:search" content="صفحة جدول دوري كرة قدم محلي في ديرعطية. يبحث الزائر عن اسم فريقه فيرى مبارياته بالتاريخ والوقت، ويتصفح كل المباريات مرتبة حسب اليوم، ويرى فرق كل مجموعة وترتيبها ونصف النهائي والنهائي. صفحة عربية خفيفة للموبايل بلون أخضر الملعب. Football tournament schedule, fixtures and groups.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* التخطيط: عمود واحد للموبايل، رأس أخضر ثابت الهوية، تبويبات ثلاثة، صفوف مباريات مجمّعة حسب اليوم */
+:root{
+  --bg:#f2f5f1; --surface:#ffffff; --ink:#15231b; --muted:#5d6b62; --line:#dbe3dc;
+  --pitch:#0f5c3a; --pitch-ink:#ffffff; --accent:#c9820a; --mark:#fff3d6;
+  --display:"Alexandria","IBM Plex Sans Arabic",Tahoma,sans-serif;
+  --body:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1611; --surface:#17221b; --ink:#e8efe9; --muted:#9aaba0; --line:#2a3a30;
+    --pitch:#12693f; --pitch-ink:#ffffff; --accent:#f0b03f; --mark:#3a3114; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1611; --surface:#17221b; --ink:#e8efe9; --muted:#9aaba0; --line:#2a3a30;
+  --pitch:#12693f; --pitch-ink:#ffffff; --accent:#f0b03f; --mark:#3a3114; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{background:var(--pitch);color:var(--pitch-ink);padding:20px 0 0}
+h1{font-family:var(--display);font-weight:800;font-size:1.5rem;margin:0;text-wrap:balance}
+.sub{margin:2px 0 14px;opacity:.85;font-size:.9rem}
+nav{display:flex;gap:4px}
+nav button{flex:1;font:600 .95rem var(--body);color:var(--pitch-ink);background:transparent;border:0;
+  padding:11px 4px;border-radius:10px 10px 0 0;cursor:pointer;opacity:.8}
+nav button[aria-selected="true"]{background:var(--bg);color:var(--ink);opacity:1}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.demo{background:var(--mark);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;
+  margin:14px 0 0;font-size:.88rem}
+main{padding:16px 0 40px}
+section[hidden]{display:none}
+h2{font-family:var(--display);font-weight:600;font-size:1.05rem;margin:22px 0 8px}
+label.lbl{display:block;font-weight:600;margin-bottom:6px}
+input[type=search]{width:100%;font:1rem var(--body);padding:12px 14px;border:1.5px solid var(--line);
+  border-radius:12px;background:var(--surface);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font:500 .95rem var(--body);padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--surface);color:var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--pitch);border-color:var(--pitch);color:var(--pitch-ink)}
+.empty{color:var(--muted);margin-top:14px}
+.teamhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-top:20px}
+.teamhead strong{font-family:var(--display);font-weight:800;font-size:1.3rem}
+.tag{font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--ink);white-space:nowrap}
+.tag.ko{background:var(--accent);color:#1d1400}
+.day{font-weight:600;color:var(--muted);font-size:.9rem;margin:18px 0 6px}
+.list{display:flex;flex-direction:column;gap:8px}
+.m{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.m.mine{border-color:var(--pitch);border-width:2px}
+.time{font-family:var(--display);font-weight:600;font-variant-numeric:tabular-nums;color:var(--pitch);
+  text-align:center;line-height:1.2}
+:root[data-theme="dark"] .time{color:var(--accent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .time{color:var(--accent)}}
+.time small{display:block;font:400 .72rem var(--body);color:var(--muted)}
+.teams{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-weight:600}
+.teams .x{color:var(--muted);font-weight:400}
+.teams .score{font-family:var(--display);font-variant-numeric:tabular-nums;direction:ltr}
+.teams mark{background:var(--mark);color:inherit;padding:0 4px;border-radius:4px}
+.meta{display:flex;gap:6px;margin-top:4px}
+.groups{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.g h3{font-family:var(--display);font-weight:600;font-size:1rem;margin:0;padding:10px 14px;background:var(--pitch);color:var(--pitch-ink)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 6px;text-align:center;border-top:1px solid var(--line)}
+th{font-size:.75rem;color:var(--muted);font-weight:500;border-top:0}
+td:nth-child(2),th:nth-child(2){text-align:start;font-weight:600}
+td:first-child{color:var(--muted);width:30px}
+tr.q td:first-child{color:var(--pitch);font-weight:700}
+td button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.note{color:var(--muted);font-size:.85rem;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>دوري ديرعطية لكرة القدم</h1>
+    <p class="sub">جدول المباريات والمجموعات</p>
+    <nav role="tablist">
+      <button role="tab" id="tab-my-team" data-view="my-team">فريقي</button>
+      <button role="tab" id="tab-all-matches" data-view="all-matches">كل المباريات</button>
+      <button role="tab" id="tab-groups" data-view="groups">المجموعات</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <p class="demo" id="demo" hidden>نسخة تجريبية للفحص: المجموعات والتواريخ هنا غير حقيقية، وستُستبدل بعد القرعة.</p>
+
+  <section id="my-team">
+    <h2><label for="q">ابحث عن فريقك</label></h2>
+    <input type="search" id="q" placeholder="اكتب اسم الفريق أو اختره من الأسماء" autocomplete="off">
+    <div class="chips" id="chips"></div>
+    <div id="mine"></div>
+  </section>
+
+  <section id="all-matches" hidden></section>
+  <section id="groups" hidden></section>
+</main>
+
+<script>
+/* ================= البيانات: هذا القسم فقط يتغير عند وصول الأسماء والمواعيد الحقيقية ================= */
+const DEMO = true;
+const GROUPS = {
+  "أ": ["الشباب", "أهلي ديرعطية", "التحدي", "الصعب"],
+  "ب": ["أهلي قارة", "فليطة", "الملكي", "السحل"]
+};
+// hs / as: نتيجة الفريق الأول والثاني، تبقى null حتى تُلعب المباراة
+const MATCHES = [
+  {d:"2026-12-12", t:"17:30", g:"أ", h:"الشباب",       a:"أهلي ديرعطية", hs:null, as:null},
+  {d:"2026-12-12", t:"18:30", g:"أ", h:"التحدي",       a:"الصعب",        hs:null, as:null},
+  {d:"2026-12-13", t:"17:30", g:"ب", h:"أهلي قارة",    a:"فليطة",        hs:null, as:null},
+  {d:"2026-12-13", t:"18:30", g:"ب", h:"الملكي",       a:"السحل",        hs:null, as:null},
+  {d:"2026-12-14", t:"17:30", g:"أ", h:"الشباب",       a:"التحدي",       hs:null, as:null},
+  {d:"2026-12-14", t:"18:30", g:"أ", h:"أهلي ديرعطية", a:"الصعب",        hs:null, as:null},
+  {d:"2026-12-15", t:"17:30", g:"ب", h:"أهلي قارة",    a:"الملكي",       hs:null, as:null},
+  {d:"2026-12-15", t:"18:30", g:"ب", h:"فليطة",        a:"السحل",        hs:null, as:null},
+  {d:"2026-12-16", t:"17:30", g:"أ", h:"الشباب",       a:"الصعب",        hs:null, as:null},
+  {d:"2026-12-16", t:"18:30", g:"أ", h:"أهلي ديرعطية", a:"التحدي",       hs:null, as:null},
+  {d:"2026-12-17", t:"17:30", g:"ب", h:"أهلي قارة",    a:"السحل",        hs:null, as:null},
+  {d:"2026-12-17", t:"18:30", g:"ب", h:"فليطة",        a:"الملكي",       hs:null, as:null},
+  // الأدوار النهائية: يُكتب اسم الفريق مكان الوصف بعد انتهاء المجموعات
+  {d:"2026-12-19", t:"17:30", stage:"نصف النهائي", h:"أول المجموعة أ", a:"ثاني المجموعة ب", hs:null, as:null},
+  {d:"2026-12-19", t:"18:30", stage:"نصف النهائي", h:"أول المجموعة ب", a:"ثاني المجموعة أ", hs:null, as:null},
+  {d:"2026-12-21", t:"18:30", stage:"النهائي",     h:"الفائز من نصف النهائي الأول", a:"الفائز من نصف النهائي الثاني", hs:null, as:null}
+];
+/* ====================================================================================================== */
+
+const TEAMS = Object.values(GROUPS).flat();
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm = s => s.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g,"");
+const groupOf = t => Object.keys(GROUPS).find(g => GROUPS[g].includes(t));
+const sorted = MATCHES.slice().sort((x,y) => (x.d+x.t).localeCompare(y.d+y.t));
+
+const dayFmt = new Intl.DateTimeFormat("ar-SY-u-nu-latn", {weekday:"long", day:"numeric", month:"long", timeZone:"UTC"});
+const dayLabel = d => dayFmt.format(new Date(d + "T12:00:00Z"));
+function timeLabel(t){
+  let [h,m] = t.split(":").map(Number);
+  const pm = h >= 12; h = h % 12 || 12;
+  return `${h}:${String(m).padStart(2,"0")}<small>${pm ? "مساءً" : "صباحًا"}</small>`;
+}
+
+let selected = null;
+try { const s = localStorage.getItem("dorri-team"); if (TEAMS.includes(s)) selected = s; } catch(e){}
+
+function matchRow(m){
+  const name = t => t === selected ? `<mark>${esc(t)}</mark>` : esc(t);
+  const played = m.hs != null && m.as != null;
+  const mid = played ? `<span class="score">${m.hs} - ${m.as}</span>` : `<span class="x">×</span>`;
+  const tag = m.stage ? `<span class="tag ko">${esc(m.stage)}</span>` : `<span class="tag">المجموعة ${esc(m.g)}</span>`;
+  const mine = selected && (m.h === selected || m.a === selected);
+  return `<div class="m${mine ? " mine" : ""}">
+    <div class="time">${timeLabel(m.t)}</div>
+    <div><div class="teams"><span>${name(m.h)}</span>${mid}<span>${name(m.a)}</span></div>
+    <div class="meta">${tag}</div></div></div>`;
+}
+function byDay(list){
+  let html = "", last = "";
+  for (const m of list){
+    if (m.d !== last){ if (last) html += "</div>"; html += `<div class="day">${dayLabel(m.d)}</div><div class="list">`; last = m.d; }
+    html += matchRow(m);
+  }
+  return html + (last ? "</div>" : "");
+}
+
+function renderChips(){
+  const q = norm($("q").value);
+  const list = TEAMS.filter(t => !q || norm(t).includes(q));
+  $("chips").innerHTML = list.length
+    ? list.map(t => `<button class="chip" data-team="${esc(t)}" aria-pressed="${t === selected}">${esc(t)}</button>`).join("")
+    : `<p class="empty">لا يوجد فريق بهذا الاسم. جرّب جزءًا من الاسم.</p>`;
+}
+function renderMine(){
+  if (!selected){ $("mine").innerHTML = `<p class="empty">اختر فريقك لترى مواعيد مبارياته.</p>`; return; }
+  const g = groupOf(selected);
+  const mates = GROUPS[g].filter(t => t !== selected).join("، ");
+  const own = sorted.filter(m => m.h === selected || m.a === selected);
+  const ko = sorted.filter(m => m.stage && m.h !== selected && m.a !== selected);
+  $("mine").innerHTML = `<div class="teamhead"><strong>${esc(selected)}</strong><span class="tag">المجموعة ${esc(g)}</span></div>
+    <p class="note">معه في المجموعة: ${esc(mates)}</p>
+    <h2>مباريات ${esc(selected)}</h2>${byDay(own)}
+    ${ko.length ? `<h2>الأدوار النهائية</h2><p class="note">يتأهل أول فريقين من كل مجموعة.</p>${byDay(ko)}` : ""}`;
+}
+function renderAll(){
+  $("all-matches").innerHTML = `<h2>دور المجموعات</h2>${byDay(sorted.filter(m => !m.stage))}
+    <h2>الأدوار النهائية</h2>${byDay(sorted.filter(m => m.stage))}`;
+}
+function standings(g){
+  const rows = GROUPS[g].map((t,i) => ({t, i, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0}));
+  const get = t => rows.find(r => r.t === t);
+  for (const m of MATCHES){
+    if (m.g !== g || m.hs == null || m.as == null) continue;
+    const H = get(m.h), A = get(m.a); if (!H || !A) continue;
+    H.p++; A.p++; H.gf += m.hs; H.ga += m.as; A.gf += m.as; A.ga += m.hs;
+    if (m.hs > m.as){ H.w++; A.l++; H.pts += 3; }
+    else if (m.hs < m.as){ A.w++; H.l++; A.pts += 3; }
+    else { H.d++; A.d++; H.pts++; A.pts++; }
+  }
+  return rows.sort((x,y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.i - y.i);
+}
+function renderGroups(){
+  const anyPlayed = MATCHES.some(m => m.g && m.hs != null);
+  $("groups").innerHTML = `<h2>المجموعات</h2><div class="groups">` + Object.keys(GROUPS).map(g => {
+    const rows = standings(g);
+    return `<div class="g"><h3>المجموعة ${esc(g)}</h3><table>
+      <tr><th>#</th><th>الفريق</th><th>لعب</th><th>فارق</th><th>نقاط</th></tr>
+      ${rows.map((r,i) => `<tr class="${anyPlayed && i < 2 ? "q" : ""}"><td>${i+1}</td>
+        <td><button data-team="${esc(r.t)}">${esc(r.t)}</button></td>
+        <td>${r.p}</td><td>${r.gf - r.ga}</td><td>${r.pts}</td></tr>`).join("")}
+    </table></div>`;
+  }).join("") + `</div><p class="note">يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
+}
+
+function pick(t){
+  selected = selected === t && currentView() === "my-team" ? null : t;
+  try { selected ? localStorage.setItem("dorri-team", selected) : localStorage.removeItem("dorri-team"); } catch(e){}
+  renderChips(); renderMine(); renderAll();
+}
+const VIEWS = ["my-team","all-matches","groups"];
+const currentView = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "my-team";
+function show(){
+  const v = currentView();
+  for (const id of VIEWS){
+    $(id).hidden = id !== v;
+    $("tab-" + id).setAttribute("aria-selected", id === v);
+  }
+}
+document.addEventListener("click", e => {
+  const tab = e.target.closest("nav button");
+  if (tab){ location.hash = tab.dataset.view; show(); window.scrollTo(0,0); return; }
+  const b = e.target.closest("[data-team]");
+  if (!b) return;
+  if (b.closest("#groups")){ selected = null; pick(b.dataset.team); location.hash = "my-team"; show(); window.scrollTo(0,0); }
+  else pick(b.dataset.team);
+});
+$("q").addEventListener("input", renderChips);
+window.addEventListener("hashchange", show);
+
+$("demo").hidden = !DEMO;
+renderChips(); renderMine(); renderAll(); renderGroups(); show();
+</script>
+</body>
+</html>
