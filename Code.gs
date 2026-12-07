@@ -1,7 +1,7 @@
 /**
  * دوري ديرعطية: مخزن النتائج.
  * كلمة السر تُحفظ في: Project Settings > Script properties > ADMIN_PASSWORD
- * النتائج تُحفظ في الخاصية SCORES بصيغة JSON: { "m1": {hs:5, as:4}, "m13": {h:"الشباب", a:"فليطة", hs:2, as:1} }
+ * النتائج تُحفظ في الخاصية SCORES بصيغة JSON: { "m1": {hs:5, as:4}, "m13": {h:"الشباب", a:"فليطة", hs:2, as:2, hp:4, ap:3} }  (hp/ap = ركلات الترجيح)
  */
 function props_() { return PropertiesService.getScriptProperties(); }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -22,6 +22,9 @@ function doPost(e) {
   var hs = num(b.hs), as = num(b.as);
   var okNum = function (n) { return n === null || (Number.isInteger(n) && n >= 0 && n <= 99); };
   if (!okNum(hs) || !okNum(as) || ((hs === null) !== (as === null))) return out_({ ok: false, error: 'bad_score' });
+  var hp = num(b.hp), ap = num(b.ap);
+  if (!okNum(hp) || !okNum(ap) || ((hp === null) !== (ap === null))) return out_({ ok: false, error: 'bad_pens' });
+  if (hp !== null && (hs === null || hs !== as || hp === ap)) return out_({ ok: false, error: 'bad_pens' });
   var name = function (v) { return (typeof v === 'string' && v.length > 0 && v.length <= 40) ? v : null; };
   var h = name(b.h), a = name(b.a);
 
@@ -31,6 +34,7 @@ function doPost(e) {
     var s = read_();
     var rec = {};
     if (hs !== null) { rec.hs = hs; rec.as = as; }
+    if (hp !== null) { rec.hp = hp; rec.ap = ap; }
     if (h) rec.h = h;
     if (a) rec.a = a;
     if (Object.keys(rec).length) s[b.id] = rec; else delete s[b.id];

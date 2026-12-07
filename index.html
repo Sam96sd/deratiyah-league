@@ -70,7 +70,8 @@ input[type=search]{width:100%;font:1rem var(--body);padding:12px 14px;border:1.5
 .teams .score{font-family:var(--display);font-variant-numeric:tabular-nums;display:inline-flex;gap:5px;color:var(--accent)}
 .teams .score i{font-style:normal;color:var(--muted)}
 .teams mark{background:var(--mark);color:inherit;padding:0 4px;border-radius:4px}
-.meta{display:flex;gap:6px;margin-top:4px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tag{white-space:normal}
 .groups{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .g{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .g h3{font-family:var(--display);font-weight:600;font-size:1rem;margin:0;padding:10px 14px;background:var(--pitch);color:var(--pitch-ink)}
@@ -179,7 +180,9 @@ function matchRow(m){
   const name = t => t === selected ? `<mark>${esc(t)}</mark>` : esc(t);
   const played = m.hs != null && m.as != null;
   const mid = played ? `<span class="score"><b>${m.hs}</b><i>-</i><b>${m.as}</b></span>` : `<span class="x">×</span>`;
-  const tag = m.stage ? `<span class="tag ko">${esc(m.stage)}</span>` : `<span class="tag">المجموعة ${esc(m.g)}</span>`;
+  let tag = m.stage ? `<span class="tag ko">${esc(m.stage)}</span>` : `<span class="tag">المجموعة ${esc(m.g)}</span>`;
+  if (played && m.hp != null && m.ap != null)
+    tag += `<span class="tag">فاز ${esc(m.hp > m.ap ? m.h : m.a)} بركلات الترجيح ${Math.max(m.hp, m.ap)} - ${Math.min(m.hp, m.ap)}</span>`;
   const mine = selected && (m.h === selected || m.a === selected);
   return `<div class="m${mine ? " mine" : ""}">
     <div class="time">${timeLabel(m.t)}</div>
@@ -224,7 +227,26 @@ function standings(g){
     else if (m.hs < m.as){ A.w++; H.l++; A.pts += 3; }
     else { H.d++; A.d++; H.pts++; A.pts++; }
   }
-  return rows.sort((x,y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.i - y.i);
+  // الترتيب: النقاط، ثم فارق الأهداف، ثم المواجهات المباشرة بين المتعادلين، ثم الأهداف المسجلة
+  const gd = r => r.gf - r.ga;
+  rows.sort((x,y) => y.pts - x.pts || gd(y) - gd(x));
+  const res = [];
+  for (let i = 0; i < rows.length;){
+    let j = i + 1;
+    while (j < rows.length && rows[j].pts === rows[i].pts && gd(rows[j]) === gd(rows[i])) j++;
+    const tied = rows.slice(i, j);
+    if (tied.length > 1){
+      const o = {}; tied.forEach(r => o[r.t] = {pts:0, gd:0, gf:0});
+      for (const m of MATCHES){
+        if (m.g !== g || m.hs == null || m.as == null || !o[m.h] || !o[m.a]) continue;
+        o[m.h].gf += m.hs; o[m.a].gf += m.as; o[m.h].gd += m.hs - m.as; o[m.a].gd += m.as - m.hs;
+        if (m.hs > m.as) o[m.h].pts += 3; else if (m.hs < m.as) o[m.a].pts += 3; else { o[m.h].pts++; o[m.a].pts++; }
+      }
+      tied.sort((x,y) => o[y.t].pts - o[x.t].pts || o[y.t].gd - o[x.t].gd || o[y.t].gf - o[x.t].gf || y.gf - x.gf || x.i - y.i);
+    }
+    res.push(...tied); i = j;
+  }
+  return res;
 }
 function renderGroups(){
   const anyPlayed = MATCHES.some(m => m.g && m.hs != null);
@@ -236,7 +258,7 @@ function renderGroups(){
         <td><button data-team="${esc(r.t)}">${esc(r.t)}</button></td>
         <td>${r.p}</td><td>${r.gf}</td><td>${r.ga}</td><td class="gd">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td><strong>${r.pts}</strong></td></tr>`).join("")}
     </table></div>`;
-  }).join("") + `</div><p class="note">له: الأهداف التي سجلها الفريق. عليه: الأهداف التي دخلت مرماه. الفوز 3 نقاط والتعادل نقطة. يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
+  }).join("") + `</div><p class="note">له: الأهداف التي سجلها الفريق. عليه: الأهداف التي دخلت مرماه. الفوز 3 نقاط والتعادل نقطة. عند التساوي في النقاط وفارق الأهداف يتقدم الفائز في المواجهة المباشرة. يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
 }
 
 function pick(t){
@@ -272,6 +294,8 @@ function applyScores(sc){
     const s = sc && sc[m.id];
     m.hs = s && s.hs != null ? s.hs : null;
     m.as = s && s.as != null ? s.as : null;
+    m.hp = s && s.hp != null ? s.hp : null;
+    m.ap = s && s.ap != null ? s.ap : null;
     if (m.stage){ m.h = (s && s.h) || m.h0; m.a = (s && s.a) || m.a0; }
   }
   try { localStorage.setItem("dorri-scores", JSON.stringify(sc || {})); } catch(e){}
@@ -283,7 +307,7 @@ async function post(body){
 }
 let adminPw = null, adminMsg = {};
 try { adminPw = sessionStorage.getItem("dorri-pw"); } catch(e){}
-const ERR = {bad_password:"كلمة السر غير صحيحة.", no_password_set:"لم تُضبط كلمة السر في السكربت بعد.", bad_score:"اكتب النتيجتين معًا بأرقام من 0 إلى 99.", bad_request:"طلب غير صالح."};
+const ERR = {bad_password:"كلمة السر غير صحيحة.", no_password_set:"لم تُضبط كلمة السر في السكربت بعد.", bad_score:"اكتب النتيجتين معًا بأرقام من 0 إلى 99.", bad_request:"طلب غير صالح.", bad_pens:"ركلات الترجيح تُكتب للفريقين معًا، وعند تعادل النتيجة فقط، ولا تنتهي بالتعادل."};
 function renderAdmin(){
   const el = $("v-admin");
   const back = `<p><a class="back" href="#my-team">رجوع إلى الجدول</a></p>`;
@@ -295,7 +319,7 @@ function renderAdmin(){
     return;
   }
   const opt = (cur, ph) => `<option value="">${esc(ph)}</option>` + TEAMS.map(t => `<option${t === cur ? " selected" : ""}>${esc(t)}</option>`).join("");
-  let html = `<h2>إدخال النتائج</h2><p class="note">اكتب أهداف كل فريق ثم اضغط «حفظ». الترتيب يتحدث عند الجميع مباشرة. في نصف النهائي والنهائي اختر الفريقين أولًا.</p>`, last = "";
+  let html = `<h2>إدخال النتائج</h2><p class="note">اكتب أهداف كل فريق ثم اضغط «حفظ». الترتيب يتحدث عند الجميع مباشرة. في نصف النهائي والنهائي اختر الفريقين أولًا، وإذا انتهت المباراة بالتعادل اكتب نتيجة ركلات الترجيح.</p>`, last = "";
   for (const m of sorted){
     if (m.d !== last){ if (last) html += "</div>"; html += `<div class="day">${dayLabel(m.d)}</div><div class="list">`; last = m.d; }
     const v = x => x == null ? "" : x;
@@ -305,6 +329,9 @@ function renderAdmin(){
     html += `<div class="arow"><span class="tag${m.stage ? " ko" : ""}">${esc(m.stage || "المجموعة " + m.g)}</span>
       <div class="aline">${H}<input type="number" inputmode="numeric" min="0" max="99" id="hs-${m.id}" value="${v(m.hs)}" aria-label="أهداف ${esc(m.h)}">
       <span class="x">-</span><input type="number" inputmode="numeric" min="0" max="99" id="as-${m.id}" value="${v(m.as)}" aria-label="أهداف ${esc(m.a)}">${A}</div>
+      ${m.stage ? `<div class="aline"><span class="st">ركلات الترجيح (عند التعادل فقط):</span>
+        <input type="number" inputmode="numeric" min="0" max="99" id="hp-${m.id}" value="${v(m.hp)}" aria-label="ركلات ترجيح الفريق الأول">
+        <span class="x">-</span><input type="number" inputmode="numeric" min="0" max="99" id="ap-${m.id}" value="${v(m.ap)}" aria-label="ركلات ترجيح الفريق الثاني"></div>` : ""}
       <div class="abtns"><button class="btn" data-save="${m.id}">حفظ</button><button class="btn ghost" data-clear="${m.id}">مسح النتيجة</button>
       <span class="st${msg && msg.err ? " err" : ""}">${msg ? esc(msg.t) : ""}</span></div></div>`;
   }
@@ -314,7 +341,14 @@ async function saveMatch(id, clear, btn){
   const m = MATCHES.find(x => x.id === id);
   const val = k => { const e = $(k + "-" + id); return e ? e.value.trim() : ""; };
   const body = {password:adminPw, action:"save", id, hs: clear ? null : (val("hs") === "" ? null : Number(val("hs"))), as: clear ? null : (val("as") === "" ? null : Number(val("as")))};
-  if (m.stage){ body.h = val("h") || null; body.a = val("a") || null; }
+  if (m.stage){
+    body.h = val("h") || null; body.a = val("a") || null;
+    body.hp = clear || val("hp") === "" ? null : Number(val("hp"));
+    body.ap = clear || val("ap") === "" ? null : Number(val("ap"));
+    if ((body.hp === null) !== (body.ap === null) || (body.hp !== null && (body.hs === null || body.hs !== body.as || body.hp === body.ap))){
+      adminMsg = {[id]:{t:ERR.bad_pens, err:true}}; renderAdmin(); return;
+    }
+  }
   if ((body.hs === null) !== (body.as === null)){ adminMsg = {[id]:{t:ERR.bad_score, err:true}}; renderAdmin(); return; }
   btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
   try {
