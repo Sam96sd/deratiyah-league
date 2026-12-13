@@ -34,7 +34,7 @@ h1{font-family:var(--display);font-weight:800;font-size:1.5rem;margin:0;text-wra
 .sub{margin:2px 0 10px;opacity:.85;font-size:.9rem}
 .tabs{position:sticky;top:0;z-index:5;background:var(--pitch);padding-top:6px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 nav{display:flex;gap:4px}
-nav button{flex:1;font:600 .95rem var(--body);color:var(--pitch-ink);background:transparent;border:0;
+nav button{flex:1;font:600 .9rem var(--body);white-space:nowrap;color:var(--pitch-ink);background:transparent;border:0;
   padding:11px 4px;border-radius:10px 10px 0 0;cursor:pointer;opacity:.8}
 nav button[aria-selected="true"]{background:var(--bg);color:var(--ink);opacity:1}
 button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -84,6 +84,8 @@ td:first-child{color:var(--muted);width:30px}
 tr.q td:first-child{color:var(--pitch);font-weight:700}
 td button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 .note{color:var(--muted);font-size:.85rem;margin-top:10px}
+.rules{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.rules li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 footer{padding:0 16px 40px;text-align:center;font-size:.85rem}
 footer a,.back{color:var(--muted)}
 .arow{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -110,8 +112,9 @@ footer a,.back{color:var(--muted)}
 <div class="tabs"><div class="wrap">
   <nav role="tablist">
     <button role="tab" id="tab-my-team" data-view="my-team">فريقي</button>
-    <button role="tab" id="tab-all-matches" data-view="all-matches">كل المباريات</button>
+    <button role="tab" id="tab-all-matches" data-view="all-matches">المباريات</button>
     <button role="tab" id="tab-groups" data-view="groups">المجموعات</button>
+    <button role="tab" id="tab-rules" data-view="rules">القانون</button>
   </nav>
 </div></div>
 <main class="wrap">
@@ -125,37 +128,51 @@ footer a,.back{color:var(--muted)}
 
   <section id="v-all-matches" hidden></section>
   <section id="v-groups" hidden></section>
+  <section id="v-rules" hidden>
+    <h2>قانون البطولة</h2>
+    <ul class="rules">
+      <li><strong>الفريق:</strong> 12 لاعبًا مع إداري.</li>
+      <li><strong>التأهل:</strong> بحسب النقاط. إذا تعادلت ثلاثة فرق في المجموعة، يُحتكم إلى فارق الأهداف بين الفرق الثلاثة فقط.</li>
+      <li><strong>مدة الشوط:</strong> 25 دقيقة في الدور الأول.</li>
+      <li><strong>الدور الثاني:</strong> عند التعادل يُحتكم مباشرة إلى ركلات الترجيح، 5 ركلات لكل فريق.</li>
+      <li><strong>حالات الطرد:</strong> الاعتداء على لاعب الخصم، أو الاعتداء على الحكم، أو سبّ الذات الإلهية.</li>
+      <li><strong>الحضور:</strong> يُرجى وجود الفريق قبل ثلث ساعة من موعد المباراة، ولا يحق لأي فريق التأخر عن موعد المباراة.</li>
+      <li><strong>رسم الاشتراك:</strong> 800 ألف على كل فريق، ويُدفع قبل بدء أول مباراة للفريق.</li>
+      <li><strong>التكريم:</strong> صاحب المركز الأول، صاحب المركز الثاني، أفضل لاعب ناشئ، أفضل لاعب في البطولة، أفضل حارس، أفضل إداري.</li>
+    </ul>
+    <p class="note">وجودكم معنا في بطولتنا شرف لنا، وهي ملتقى الود والمحبة كعائلة واحدة.</p>
+  </section>
   <section id="v-admin" hidden></section>
 </main>
 <footer class="wrap"><a href="#admin">إدخال النتائج (للمنظّم فقط)</a></footer>
 
 <script>
 /* ================= البيانات: هذا القسم فقط يتغير عند وصول الأسماء والمواعيد الحقيقية ================= */
-const DEMO = true;
+const DEMO = false;
 // رابط سكربت النتائج (Apps Script). إذا بقي فارغًا يعمل الموقع بدون نتائج.
 const API = "https://script.google.com/macros/s/AKfycbxxibR-d9YJgO7IAaJ2XwUFOtPgqOYV89FtAeUPhwx2Boyc2okD6vDBw3XydEVJud6i3A/exec";
 const GROUPS = {
-  "أ": ["الشباب", "أهلي ديرعطية", "التحدي", "الصعب"],
-  "ب": ["أهلي قارة", "فليطة", "الملكي", "السحل"]
+  "أ": ["الصعب", "التحدي", "أهلي ديرعطية", "الحميرة"],
+  "ب": ["قارة", "المحبة", "الملكي", "الشباب"]
 };
 // النتائج لا تُكتب هنا: يدخلها المنظّم من صفحة «إدخال النتائج» وتُحفظ في السكربت. لا تغيّر id أي مباراة بعد بدء إدخال النتائج.
 const MATCHES = [
-  {id:"m1", d:"2026-12-12", t:"17:30", g:"أ", h:"الشباب",       a:"أهلي ديرعطية", hs:null, as:null},
-  {id:"m2", d:"2026-12-12", t:"18:30", g:"أ", h:"التحدي",       a:"الصعب",        hs:null, as:null},
-  {id:"m3", d:"2026-12-13", t:"17:30", g:"ب", h:"أهلي قارة",    a:"فليطة",        hs:null, as:null},
-  {id:"m4", d:"2026-12-13", t:"18:30", g:"ب", h:"الملكي",       a:"السحل",        hs:null, as:null},
-  {id:"m5", d:"2026-12-14", t:"17:30", g:"أ", h:"الشباب",       a:"التحدي",       hs:null, as:null},
-  {id:"m6", d:"2026-12-14", t:"18:30", g:"أ", h:"أهلي ديرعطية", a:"الصعب",        hs:null, as:null},
-  {id:"m7", d:"2026-12-15", t:"17:30", g:"ب", h:"أهلي قارة",    a:"الملكي",       hs:null, as:null},
-  {id:"m8", d:"2026-12-15", t:"18:30", g:"ب", h:"فليطة",        a:"السحل",        hs:null, as:null},
-  {id:"m9", d:"2026-12-16", t:"17:30", g:"أ", h:"الشباب",       a:"الصعب",        hs:null, as:null},
-  {id:"m10", d:"2026-12-16", t:"18:30", g:"أ", h:"أهلي ديرعطية", a:"التحدي",       hs:null, as:null},
-  {id:"m11", d:"2026-12-17", t:"17:30", g:"ب", h:"أهلي قارة",    a:"السحل",        hs:null, as:null},
-  {id:"m12", d:"2026-12-17", t:"18:30", g:"ب", h:"فليطة",        a:"الملكي",       hs:null, as:null},
-  // الأدوار النهائية: يُكتب اسم الفريق مكان الوصف بعد انتهاء المجموعات
-  {id:"m13", d:"2026-12-19", t:"17:30", stage:"نصف النهائي", h:"أول المجموعة أ", a:"ثاني المجموعة ب", hs:null, as:null},
-  {id:"m14", d:"2026-12-19", t:"18:30", stage:"نصف النهائي", h:"أول المجموعة ب", a:"ثاني المجموعة أ", hs:null, as:null},
-  {id:"m15", d:"2026-12-21", t:"18:30", stage:"النهائي",     h:"الفائز من نصف النهائي الأول", a:"الفائز من نصف النهائي الثاني", hs:null, as:null}
+  {id:"m1",  d:"2026-12-15", t:"17:30", g:"أ", h:"الصعب",        a:"التحدي",       hs:null, as:null},
+  {id:"m2",  d:"2026-12-15", t:"18:30", g:"أ", h:"أهلي ديرعطية", a:"الحميرة",      hs:null, as:null},
+  {id:"m3",  d:"2026-12-16", t:"17:30", g:"ب", h:"قارة",         a:"المحبة",       hs:null, as:null},
+  {id:"m4",  d:"2026-12-16", t:"18:30", g:"ب", h:"الملكي",       a:"الشباب",       hs:null, as:null},
+  {id:"m5",  d:"2026-12-17", t:"17:30", g:"أ", h:"التحدي",       a:"الحميرة",      hs:null, as:null},
+  {id:"m6",  d:"2026-12-17", t:"18:30", g:"أ", h:"الصعب",        a:"أهلي ديرعطية", hs:null, as:null},
+  {id:"m7",  d:"2026-12-19", t:"17:30", g:"ب", h:"الملكي",       a:"قارة",         hs:null, as:null},
+  {id:"m8",  d:"2026-12-19", t:"18:30", g:"ب", h:"المحبة",       a:"الشباب",       hs:null, as:null},
+  {id:"m9",  d:"2026-12-20", t:"17:30", g:"أ", h:"التحدي",       a:"أهلي ديرعطية", hs:null, as:null},
+  {id:"m10", d:"2026-12-20", t:"18:30", g:"أ", h:"الحميرة",      a:"الصعب",        hs:null, as:null},
+  {id:"m11", d:"2026-12-21", t:"17:30", g:"ب", h:"قارة",         a:"الشباب",       hs:null, as:null},
+  {id:"m12", d:"2026-12-21", t:"18:30", g:"ب", h:"الملكي",       a:"المحبة",       hs:null, as:null},
+  // الأدوار النهائية: يختار المنظّم الفريقين من صفحة إدخال النتائج بعد انتهاء المجموعات
+  {id:"m13", d:"2026-12-23", t:"17:30", stage:"نصف النهائي", h:"أول المجموعة أ", a:"ثاني المجموعة ب", hs:null, as:null},
+  {id:"m14", d:"2026-12-23", t:"18:30", stage:"نصف النهائي", h:"أول المجموعة ب", a:"ثاني المجموعة أ", hs:null, as:null},
+  {id:"m15", d:"2026-12-25", t:"17:00", stage:"النهائي",     h:"الفائز من نصف النهائي الأول", a:"الفائز من نصف النهائي الثاني", hs:null, as:null}
 ];
 /* ====================================================================================================== */
 
@@ -228,22 +245,22 @@ function standings(g){
     else if (m.hs < m.as){ A.w++; H.l++; A.pts += 3; }
     else { H.d++; A.d++; H.pts++; A.pts++; }
   }
-  // الترتيب: النقاط، ثم فارق الأهداف، ثم المواجهات المباشرة بين المتعادلين، ثم الأهداف المسجلة
+  // قانون البطولة: التأهل بالنقاط. عند التعادل بالنقاط يُحتكم إلى فارق الأهداف في المباريات بين الفرق المتعادلة فقط،
+  // ثم (احتياطًا إذا بقي التعادل) الأهداف المسجلة بينها، ثم فارق الأهداف العام، ثم الأهداف المسجلة عمومًا.
   const gd = r => r.gf - r.ga;
-  rows.sort((x,y) => y.pts - x.pts || gd(y) - gd(x));
+  rows.sort((x,y) => y.pts - x.pts);
   const res = [];
   for (let i = 0; i < rows.length;){
     let j = i + 1;
-    while (j < rows.length && rows[j].pts === rows[i].pts && gd(rows[j]) === gd(rows[i])) j++;
+    while (j < rows.length && rows[j].pts === rows[i].pts) j++;
     const tied = rows.slice(i, j);
     if (tied.length > 1){
-      const o = {}; tied.forEach(r => o[r.t] = {pts:0, gd:0, gf:0});
+      const o = {}; tied.forEach(r => o[r.t] = {gd:0, gf:0});
       for (const m of MATCHES){
         if (m.g !== g || m.hs == null || m.as == null || !o[m.h] || !o[m.a]) continue;
         o[m.h].gf += m.hs; o[m.a].gf += m.as; o[m.h].gd += m.hs - m.as; o[m.a].gd += m.as - m.hs;
-        if (m.hs > m.as) o[m.h].pts += 3; else if (m.hs < m.as) o[m.a].pts += 3; else { o[m.h].pts++; o[m.a].pts++; }
       }
-      tied.sort((x,y) => o[y.t].pts - o[x.t].pts || o[y.t].gd - o[x.t].gd || o[y.t].gf - o[x.t].gf || y.gf - x.gf || x.i - y.i);
+      tied.sort((x,y) => o[y.t].gd - o[x.t].gd || o[y.t].gf - o[x.t].gf || gd(y) - gd(x) || y.gf - x.gf || x.i - y.i);
     }
     res.push(...tied); i = j;
   }
@@ -259,7 +276,7 @@ function renderGroups(){
         <td><button data-team="${esc(r.t)}">${esc(r.t)}</button></td>
         <td>${r.p}</td><td>${r.gf}</td><td>${r.ga}</td><td class="gd">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td><strong>${r.pts}</strong></td></tr>`).join("")}
     </table></div>`;
-  }).join("") + `</div><p class="note">له: الأهداف التي سجلها الفريق. عليه: الأهداف التي دخلت مرماه. الفوز 3 نقاط والتعادل نقطة. عند التساوي في النقاط وفارق الأهداف يتقدم الفائز في المواجهة المباشرة. يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
+  }).join("") + `</div><p class="note">له: الأهداف التي سجلها الفريق. عليه: الأهداف التي دخلت مرماه. الفوز 3 نقاط والتعادل نقطة. عند تساوي الفرق في النقاط يُحتكم إلى فارق الأهداف في المباريات بينها فقط. يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
 }
 
 function pick(t){
@@ -267,7 +284,7 @@ function pick(t){
   try { selected ? localStorage.setItem("dorri-team", selected) : localStorage.removeItem("dorri-team"); } catch(e){}
   renderChips(); renderMine(); renderAll();
 }
-const VIEWS = ["my-team","all-matches","groups","admin"];
+const VIEWS = ["my-team","all-matches","groups","rules","admin"];
 const currentView = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "my-team";
 function show(){
   const v = currentView();
