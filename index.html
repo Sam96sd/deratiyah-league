@@ -31,7 +31,13 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16p
 .wrap{max-width:640px;margin:0 auto;padding:0 16px}
 header{background:var(--pitch);color:var(--pitch-ink);padding:20px 0 0}
 h1{font-family:var(--display);font-weight:800;font-size:1.5rem;margin:0;text-wrap:balance}
-.sub{margin:2px 0 10px;opacity:.85;font-size:.9rem}
+.sub{margin:2px 0 8px;opacity:.85;font-size:.9rem}
+.venue{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 12px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.14);color:var(--pitch-ink);text-decoration:none;font-size:.88rem}
+.venue b{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.venue svg{flex:none}
+.maplink{color:var(--pitch);font-weight:600;white-space:nowrap}
+:root[data-theme="dark"] .maplink{color:var(--accent)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .maplink{color:var(--accent)}}
 .tabs{position:sticky;top:0;z-index:5;background:var(--pitch);padding-top:6px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 nav{display:flex;gap:4px}
 nav button{flex:1;font:600 .9rem var(--body);white-space:nowrap;color:var(--pitch-ink);background:transparent;border:0;
@@ -106,7 +112,8 @@ footer a,.back{color:var(--muted)}
 <header>
   <div class="wrap">
     <h1>دوري ديرعطية لكرة القدم</h1>
-    <p class="sub">بتنظيم الكابتن مأمون الخباز «أبو نبيل»<br>المباريات على ملاعب ديرعطية المعشّبة بجانب المسبح</p>
+    <p class="sub">بتنظيم الكابتن مأمون الخباز «أبو نبيل»</p>
+    <a class="venue" href="https://maps.app.goo.gl/bRqKuqe9c4MDB2UC6" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.800 7-13a7 7 0 0 0-7-7zm0 9.500a2.500 2.500 0 1 1 0-5 2.500 2.500 0 0 1 0 5z"/></svg><span>ملاعب ديرعطية المعشّبة بجانب المسبح</span><b>الموقع على الخريطة</b></a>
   </div>
 </header>
 <div class="tabs"><div class="wrap">
@@ -132,7 +139,7 @@ footer a,.back{color:var(--muted)}
     <h2>قانون البطولة</h2>
     <ul class="rules">
       <li><strong>التنظيم:</strong> الكابتن مأمون الخباز «أبو نبيل».</li>
-      <li><strong>الملعب:</strong> تقام المباريات على ملاعب ديرعطية المعشّبة بجانب المسبح.</li>
+      <li><strong>الملعب:</strong> تقام المباريات على ملاعب ديرعطية المعشّبة بجانب المسبح. <a class="maplink" href="https://maps.app.goo.gl/bRqKuqe9c4MDB2UC6" target="_blank" rel="noopener">فتح الموقع على الخريطة</a></li>
       <li><strong>الحكام:</strong> الكابتن مأمون الخباز والكابتن محمد السوسو.</li>
       <li><strong>الفريق:</strong> 12 لاعبًا مع إداري.</li>
       <li><strong>التأهل:</strong> بحسب النقاط. إذا تعادلت ثلاثة فرق في المجموعة، يُحتكم إلى فارق الأهداف بين الفرق الثلاثة فقط.</li>
