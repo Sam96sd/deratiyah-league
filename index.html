@@ -343,7 +343,7 @@ async function loadLog(){
   } catch(x){ logMsg = {t:"تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية.", err:true}; }
 }
 try { adminPw = sessionStorage.getItem("dorri-pw"); } catch(e){}
-const ERR = {bad_password:"كلمة السر غير صحيحة.", no_password_set:"لم تُضبط كلمة السر في السكربت بعد.", bad_score:"اكتب النتيجتين معًا بأرقام من 0 إلى 99.", bad_request:"طلب غير صالح.", no_backup:"لا توجد نسخة محفوظة للاسترجاع.", bad_pens:"ركلات الترجيح تُكتب للفريقين معًا، وعند تعادل النتيجة فقط، ولا تنتهي بالتعادل."};
+const ERR = {bad_password:"كلمة السر غير صحيحة.", no_password_set:"لم تُضبط كلمة السر في السكربت بعد.", bad_score:"اكتب النتيجتين معًا بأرقام من 0 إلى 99.", bad_request:"طلب غير صالح.", no_backup:"لا توجد نسخة محفوظة للاسترجاع.", locked:"محاولات خاطئة كثيرة. توقف الدخول 15 دقيقة، حاول بعدها.", bad_pens:"ركلات الترجيح تُكتب للفريقين معًا، وعند تعادل النتيجة فقط، ولا تنتهي بالتعادل."};
 function renderAdmin(){
   const el = $("v-admin");
   const back = `<p><a class="back" href="#my-team">رجوع إلى الجدول</a></p>`;

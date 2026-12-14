@@ -31,7 +31,17 @@ function doPost(e) {
   try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'bad_request' }); }
   var pw = props_().getProperty('ADMIN_PASSWORD');
   if (!pw) return out_({ ok: false, error: 'no_password_set' });
-  if (typeof b.password !== 'string' || b.password !== pw) { Utilities.sleep(1500); return out_({ ok: false, error: 'bad_password' }); }
+  // قفل التخمين: 5 محاولات خاطئة توقف الدخول 15 دقيقة (CacheService لا يحتاج صلاحية)
+  var cache = CacheService.getScriptCache();
+  if (cache.get('LOCK')) return out_({ ok: false, error: 'locked' });
+  if (typeof b.password !== 'string' || b.password !== pw) {
+    var fails = Number(cache.get('FAILS') || 0) + 1;
+    if (fails >= 5) { cache.put('LOCK', '1', 900); cache.remove('FAILS'); return out_({ ok: false, error: 'locked' }); }
+    cache.put('FAILS', String(fails), 900);
+    Utilities.sleep(1500);
+    return out_({ ok: false, error: 'bad_password', left: 5 - fails });
+  }
+  cache.remove('FAILS');
   if (b.action === 'check') return out_({ ok: true, scores: read_() });
   if (b.action === 'log') {
     return out_({ ok: true, log: getLog_().map(function (e) { return { n: e.n, t: e.t, act: e.act, label: e.label, res: e.res, has: hasData_(e.s || {}) }; }) });
