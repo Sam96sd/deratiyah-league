@@ -256,7 +256,8 @@ function standings(g){
     else if (m.hs < m.as){ A.w++; H.l++; A.pts += 3; }
     else { H.d++; A.d++; H.pts++; A.pts++; }
   }
-  // قانون البطولة: التأهل بالنقاط. عند التعادل بالنقاط يُحتكم إلى فارق الأهداف في المباريات بين الفرق المتعادلة فقط،
+  // قانون البطولة: التأهل بالنقاط. عند التعادل بالنقاط: المواجهات المباشرة بين المتعادلين أولًا، وإذا لم تحسم
+  // (مثل ثلاثة فرق كلٌّ منها فاز على واحد وخسر من آخر) يُحتكم إلى فارق الأهداف في المباريات بينها فقط، ثم البطاقات (يحسمها المنظّم)،
   // ثم (احتياطًا إذا بقي التعادل) الأهداف المسجلة بينها، ثم فارق الأهداف العام، ثم الأهداف المسجلة عمومًا.
   const gd = r => r.gf - r.ga;
   rows.sort((x,y) => y.pts - x.pts);
@@ -266,14 +267,15 @@ function standings(g){
     while (j < rows.length && rows[j].pts === rows[i].pts) j++;
     const tied = rows.slice(i, j);
     if (tied.length > 1){
-      const o = {}; tied.forEach(r => o[r.t] = {gd:0, gf:0});
+      const o = {}; tied.forEach(r => o[r.t] = {pts:0, gd:0, gf:0});
       for (const m of MATCHES){
         if (m.g !== g || m.hs == null || m.as == null || !o[m.h] || !o[m.a]) continue;
         o[m.h].gf += m.hs; o[m.a].gf += m.as; o[m.h].gd += m.hs - m.as; o[m.a].gd += m.as - m.hs;
+        if (m.hs > m.as) o[m.h].pts += 3; else if (m.hs < m.as) o[m.a].pts += 3; else { o[m.h].pts++; o[m.a].pts++; }
       }
       if (tied.length >= 3 && tied.every(r => r.p === GROUPS[g].length - 1))
-        tied.forEach(r => { r.fp = tied.some(q => q !== r && o[q.t].gd === o[r.t].gd); });
-      tied.sort((x,y) => o[y.t].gd - o[x.t].gd || o[y.t].gf - o[x.t].gf || gd(y) - gd(x) || y.gf - x.gf || x.i - y.i);
+        tied.forEach(r => { r.fp = tied.some(q => q !== r && o[q.t].pts === o[r.t].pts && o[q.t].gd === o[r.t].gd); });
+      tied.sort((x,y) => o[y.t].pts - o[x.t].pts || o[y.t].gd - o[x.t].gd || o[y.t].gf - o[x.t].gf || gd(y) - gd(x) || y.gf - x.gf || x.i - y.i);
     }
     res.push(...tied); i = j;
   }
@@ -288,8 +290,8 @@ function renderGroups(){
       ${rows.map((r,i) => `<tr class="${anyPlayed && i < 2 ? "q" : ""}"><td>${i+1}</td>
         <td><button data-team="${esc(r.t)}">${esc(r.t)}</button>${r.fp ? " <span title=\"يُحسم باللعب النظيف\">*</span>" : ""}</td>
         <td>${r.p}</td><td>${r.gf}</td><td>${r.ga}</td><td class="gd">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td><strong>${r.pts}</strong></td></tr>`).join("")}
-    </table>${rows.some(r => r.fp) ? `<p class="note" style="margin:0;padding:8px 12px 10px;border-top:1px solid var(--line)">* فرق متساوية في النقاط وفي فارق الأهداف بينها: يُحسم ترتيبها بالبطاقات (اللعب النظيف) بقرار المنظّم.</p>` : ""}</div>`;
-  }).join("") + `</div><p class="note">له: الأهداف التي سجلها الفريق. عليه: الأهداف التي دخلت مرماه. الفوز 3 نقاط والتعادل نقطة. عند تساوي الفرق في النقاط يُحتكم إلى فارق الأهداف في المباريات بينها فقط، ثم إلى البطاقات (اللعب النظيف). يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
+    </table>${rows.some(r => r.fp) ? `<p class="note" style="margin:0;padding:8px 12px 10px;border-top:1px solid var(--line)">* فرق متساوية في النقاط والمواجهات وفارق الأهداف بينها: يُحسم ترتيبها بالبطاقات (اللعب النظيف) بقرار المنظّم.</p>` : ""}</div>`;
+  }).join("") + `</div><p class="note">له: الأهداف التي سجلها الفريق. عليه: الأهداف التي دخلت مرماه. الفوز 3 نقاط والتعادل نقطة. عند تساوي الفرق في النقاط يُحتكم إلى المواجهات المباشرة بينها، فإن لم تحسم فإلى فارق الأهداف في المباريات بينها فقط، ثم إلى البطاقات (اللعب النظيف). يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
 }
 
 function pick(t){
