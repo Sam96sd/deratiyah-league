@@ -87,18 +87,27 @@ function doPost(e) {
     var hp = num(b.hp), ap = num(b.ap);
     if (!okNum(hp) || !okNum(ap) || ((hp === null) !== (ap === null))) return out_({ ok: false, error: 'bad_pens' });
     if (hp !== null && (hs === null || hs !== as || hp === ap)) return out_({ ok: false, error: 'bad_pens' });
+    // البطاقات: hy/hr = صفراء/حمراء الفريق الأول، ay/ar = الفريق الثاني
+    var cards = {}, ck = ['hy', 'hr', 'ay', 'ar'];
+    for (var ci = 0; ci < ck.length; ci++) {
+      var cv = num(b[ck[ci]]);
+      if (cv !== null && !(Number.isInteger(cv) && cv >= 0 && cv <= 30)) return out_({ ok: false, error: 'bad_cards' });
+      if (cv) cards[ck[ci]] = cv;
+    }
     var name = function (v) { return (typeof v === 'string' && v.length > 0 && v.length <= 40) ? v : null; };
     var h = name(b.h), a = name(b.a);
 
     var rec = {};
     if (hs !== null) { rec.hs = hs; rec.as = as; }
     if (hp !== null) { rec.hp = hp; rec.ap = ap; }
+    for (var k2 in cards) rec[k2] = cards[k2];
     if (h) rec.h = h;
     if (a) rec.a = a;
     if (Object.keys(rec).length) s[b.id] = rec; else delete s[b.id];
     props_().setProperty('SCORES', JSON.stringify(s));
     var label = (typeof b.label === 'string') ? b.label.slice(0, 120) : String(b.id);
     var res = hs === null ? '' : (hs + ' - ' + as + (hp !== null ? ' (ترجيح ' + hp + ' - ' + ap + ')' : ''));
+    if (Object.keys(cards).length) res += (res ? ' | ' : '') + 'بطاقات: ' + (cards.hy || 0) + ' صفراء و' + (cards.hr || 0) + ' حمراء / ' + (cards.ay || 0) + ' صفراء و' + (cards.ar || 0) + ' حمراء';
     addLog_(hs === null ? 'مسح نتيجة أو تعديل الفريقين' : 'حفظ نتيجة', label, res, s);
     return out_({ ok: true, scores: s });
   } finally { lock.releaseLock(); }
