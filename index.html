@@ -91,6 +91,18 @@ td.cd{white-space:nowrap}
 .cards{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;font-size:.9rem}
 .cards input{width:48px;text-align:center;font:600 1rem var(--display);padding:6px 2px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .cards label{display:inline-flex;align-items:center;gap:5px}
+.pbox{margin:0 0 10px;padding-top:8px;border-top:1px dashed var(--line)}
+.pbox .st{display:block;margin-bottom:6px}
+.prow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.prow input,.prow select{font:1rem var(--body);padding:8px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0}
+.prow input{flex:1 1 0}
+.prow select{flex:0 0 auto;max-width:52%;padding-inline:4px}
+.prow button{flex:0 0 auto;width:36px;height:36px;border:1.5px solid var(--line);border-radius:10px;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer}
+.btn.sm{padding:6px 12px;font-size:.88rem}
+.pc{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;font-size:.82rem;color:var(--muted)}
+.pc span{white-space:nowrap}
+.cq{display:inline-block;width:9px;height:13px;border-radius:2px;margin-inline-end:2px;vertical-align:-2px;background:#f2c200}
+.cq.r{background:#d0342c}
 th{font-size:.75rem;color:var(--muted);font-weight:500;border-top:0}
 td:nth-child(2),th:nth-child(2){text-align:start;font-weight:600}
 td:first-child{color:var(--muted);width:30px}
@@ -209,6 +221,8 @@ function timeLabel(t){
   return `${h}:${String(m).padStart(2,"0")}<small>${pm ? "مساءً" : "صباحًا"}</small>`;
 }
 
+// مربعات البطاقات: صفراء، صفراوان ثم حمراء، حمراء مباشرة
+const CQ = {y:`<i class="cq" title="بطاقة صفراء"></i>`, yy:`<i class="cq"></i><i class="cq"></i><i class="cq r" title="صفراوان = حمراء"></i>`, r:`<i class="cq r" title="بطاقة حمراء"></i>`};
 let selected = null;
 try { const s = localStorage.getItem("dorri-team"); if (TEAMS.includes(s)) selected = s; } catch(e){}
 
@@ -220,10 +234,12 @@ function matchRow(m){
   if (played && m.hp != null && m.ap != null)
     tag += `<span class="tag">فاز ${esc(m.hp > m.ap ? m.h : m.a)} بركلات الترجيح ${Math.max(m.hp, m.ap)} - ${Math.min(m.hp, m.ap)}</span>`;
   const mine = selected && (m.h === selected || m.a === selected);
+  const pcs = [["hc", m.h], ["ac", m.a]].map(([k, team]) => (m[k] || []).map(([n, ty]) =>
+    `<span>${CQ[ty] || ""} ${esc(n || "لاعب")} (${esc(team)})</span>`).join("")).join("");
   return `<div class="m${mine ? " mine" : ""}">
     <div class="time">${timeLabel(m.t)}</div>
     <div><div class="teams"><span>${name(m.h)}</span>${mid}<span>${name(m.a)}</span></div>
-    <div class="meta">${tag}</div></div></div>`;
+    <div class="meta">${tag}</div>${pcs ? `<div class="pc">${pcs}</div>` : ""}</div></div>`;
 }
 function byDay(list){
   let html = "", last = "";
@@ -300,7 +316,7 @@ function renderGroups(){
         <td><button data-team="${esc(r.t)}">${esc(r.t)}</button>${r.fp ? " <span title=\"يُحسم باللعب النظيف\">*</span>" : ""}</td>
         <td>${r.p}</td><td>${r.gf}</td><td>${r.ga}</td><td class="gd">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td><strong>${r.pts}</strong></td>${hasCards ? `<td class="cd"><span class="yc" title="صفراء">${r.y}</span><span class="rc" title="حمراء">${r.r}</span></td>` : ""}</tr>`).join("")}
     </table>${rows.some(r => r.fp) ? `<p class="note" style="margin:0;padding:8px 12px 10px;border-top:1px solid var(--line)">* فرق متساوية في النقاط والمواجهات وفارق الأهداف بينها وفي البطاقات أيضًا: يُحسم ترتيبها بقرار المنظّم.</p>` : ""}</div>`;
-  }).join("") + `</div><p class="note">له: الأهداف التي سجلها الفريق. عليه: الأهداف التي دخلت مرماه. الفوز 3 نقاط والتعادل نقطة. عند تساوي الفرق في النقاط يُحتكم إلى المواجهات المباشرة بينها، فإن لم تحسم فإلى فارق الأهداف في المباريات بينها فقط، ثم إلى البطاقات (اللعب النظيف): الأصفر مجموع البطاقات الصفراء والأحمر مجموع الحمراء، والأقل يتقدم. يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
+  }).join("") + `</div><p class="note">له: الأهداف التي سجلها الفريق. عليه: الأهداف التي دخلت مرماه. الفوز 3 نقاط والتعادل نقطة. عند تساوي الفرق في النقاط يُحتكم إلى المواجهات المباشرة بينها، فإن لم تحسم فإلى فارق الأهداف في المباريات بينها فقط، ثم إلى البطاقات (اللعب النظيف): الأصفر مجموع البطاقات الصفراء والأحمر مجموع الحمراء، والأقل يتقدم. الإنذاران للاعب في المباراة نفسها يُحسبان بطاقة حمراء واحدة. يتأهل أول فريقين من كل مجموعة إلى نصف النهائي. اضغط اسم أي فريق لترى مبارياته.</p>`;
 }
 
 function pick(t){
@@ -339,6 +355,7 @@ function applyScores(sc){
     m.hp = s && s.hp != null ? s.hp : null;
     m.ap = s && s.ap != null ? s.ap : null;
     for (const k of ["hy","hr","ay","ar"]) m[k] = s && s[k] ? s[k] : null;
+    for (const k of ["hc","ac"]) m[k] = s && Array.isArray(s[k]) && s[k].length ? s[k] : null;
     if (m.stage){ m.h = (s && s.h) || m.h0; m.a = (s && s.a) || m.a0; }
   }
   try { localStorage.setItem("dorri-scores", JSON.stringify(sc || {})); } catch(e){}
@@ -358,7 +375,16 @@ async function loadLog(){
   } catch(x){ logMsg = {t:"تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية.", err:true}; }
 }
 try { adminPw = sessionStorage.getItem("dorri-pw"); } catch(e){}
-const ERR = {bad_password:"كلمة السر غير صحيحة.", no_password_set:"لم تُضبط كلمة السر في السكربت بعد.", bad_score:"اكتب النتيجتين معًا بأرقام من 0 إلى 99.", bad_request:"طلب غير صالح.", no_backup:"لا توجد نسخة محفوظة للاسترجاع.", locked:"محاولات خاطئة كثيرة. توقف الدخول 15 دقيقة، حاول بعدها.", bad_cards:"عدد البطاقات يجب أن يكون رقمًا من 0 إلى 30.", bad_pens:"ركلات الترجيح تُكتب للفريقين معًا، وعند تعادل النتيجة فقط، ولا تنتهي بالتعادل."};
+const ERR = {bad_password:"كلمة السر غير صحيحة.", no_password_set:"لم تُضبط كلمة السر في السكربت بعد.", bad_score:"اكتب النتيجتين معًا بأرقام من 0 إلى 99.", bad_request:"طلب غير صالح.", no_backup:"لا توجد نسخة محفوظة للاسترجاع.", locked:"محاولات خاطئة كثيرة. توقف الدخول 15 دقيقة، حاول بعدها.", bad_cards:"تحقق من البطاقات: اسم اللاعب حتى 30 حرفًا، و20 بطاقة للفريق في المباراة على الأكثر.", too_big:"البيانات أكبر من المساحة المتاحة. اختصر أسماء اللاعبين ثم احفظ.", bad_pens:"ركلات الترجيح تُكتب للفريقين معًا، وعند تعادل النتيجة فقط، ولا تنتهي بالتعادل."};
+const cardRow = (n, ty) => `<div class="prow"><input type="text" maxlength="30" placeholder="اسم اللاعب" value="${esc(n || "")}" aria-label="اسم اللاعب">
+  <select aria-label="نوع البطاقة">${[["y","صفراء"],["yy","صفراوان = حمراء"],["r","حمراء مباشرة"]].map(([v,l]) => `<option value="${v}"${v === ty ? " selected" : ""}>${l}</option>`).join("")}</select>
+  <button type="button" data-delcard aria-label="حذف البطاقة">×</button></div>`;
+// بطاقات محفوظة بالاسم، أو (لما أُدخل قبل إضافة الأسماء) أعداد بلا أسماء
+function cardList(m, ck){
+  if (m[ck]) return m[ck];
+  const y = m[ck === "hc" ? "hy" : "ay"] || 0, r = m[ck === "hc" ? "hr" : "ar"] || 0;
+  return [...Array(y).fill(["","y"]), ...Array(r).fill(["","r"])];
+}
 function renderAdmin(){
   const el = $("v-admin");
   const back = `<p><a class="back" href="#my-team">رجوع إلى الجدول</a></p>`;
@@ -370,7 +396,7 @@ function renderAdmin(){
     return;
   }
   const opt = (cur, ph) => `<option value="">${esc(ph)}</option>` + TEAMS.map(t => `<option${t === cur ? " selected" : ""}>${esc(t)}</option>`).join("");
-  let html = `<h2>إدخال النتائج</h2><p class="note">اكتب أهداف كل فريق وعدد بطاقاته الصفراء والحمراء ثم اضغط «حفظ». الترتيب يتحدث عند الجميع مباشرة. في نصف النهائي والنهائي اختر الفريقين أولًا، وإذا انتهت المباراة بالتعادل اكتب نتيجة ركلات الترجيح.</p>`, last = "";
+  let html = `<h2>إدخال النتائج</h2><p class="note">اكتب أهداف كل فريق، وأضف بطاقة لكل لاعب أُنذر أو طُرد (اسمه ونوع البطاقة)، ثم اضغط «حفظ». اللاعب الذي نال إنذارين في المباراة نفسها يُسجَّل مرة واحدة بنوع «صفراوان = حمراء» وتُحسب له بطاقة حمراء واحدة. الترتيب يتحدث عند الجميع مباشرة. في نصف النهائي والنهائي اختر الفريقين أولًا، وإذا انتهت المباراة بالتعادل اكتب نتيجة ركلات الترجيح.</p>`, last = "";
   for (const m of sorted){
     if (m.d !== last){ if (last) html += "</div>"; html += `<div class="day">${dayLabel(m.d)}</div><div class="list">`; last = m.d; }
     const v = x => x == null ? "" : x;
@@ -383,9 +409,9 @@ function renderAdmin(){
       ${m.stage ? `<div class="aline"><span class="st">ركلات الترجيح (عند التعادل فقط):</span>
         <input type="number" inputmode="numeric" min="0" max="99" id="hp-${m.id}" value="${v(m.hp)}" aria-label="ركلات ترجيح الفريق الأول">
         <span class="x">-</span><input type="number" inputmode="numeric" min="0" max="99" id="ap-${m.id}" value="${v(m.ap)}" aria-label="ركلات ترجيح الفريق الثاني"></div>` : ""}
-      ${[["h","hy","hr"],["a","ay","ar"]].map(([side,yk,rk]) => `<div class="cards"><span class="st">بطاقات ${esc(m[side])}:</span>
-        <label><span class="yc">صفراء</span><input type="number" inputmode="numeric" min="0" max="30" id="${yk}-${m.id}" value="${v(m[yk])}"></label>
-        <label><span class="rc">حمراء</span><input type="number" inputmode="numeric" min="0" max="30" id="${rk}-${m.id}" value="${v(m[rk])}"></label></div>`).join("")}
+      ${[["h","hc"],["a","ac"]].map(([side,ck]) => `<div class="pbox"><span class="st">بطاقات ${esc(m[side])}:</span>
+        <div id="${ck}-${m.id}">${cardList(m, ck).map(c => cardRow(c[0], c[1])).join("")}</div>
+        <button class="btn ghost sm" data-addcard="${ck}-${m.id}">+ بطاقة للاعب</button></div>`).join("")}
       <div class="abtns"><button class="btn" data-save="${m.id}">حفظ</button><button class="btn ghost" data-clear="${m.id}">مسح النتيجة</button>
       <span class="st${msg && msg.err ? " err" : ""}">${msg ? esc(msg.t) : ""}</span></div></div>`;
   }
@@ -410,7 +436,7 @@ async function saveMatch(id, clear, btn){
   const m = MATCHES.find(x => x.id === id);
   const val = k => { const e = $(k + "-" + id); return e ? e.value.trim() : ""; };
   const body = {password:adminPw, action:"save", id, hs: clear ? null : (val("hs") === "" ? null : Number(val("hs"))), as: clear ? null : (val("as") === "" ? null : Number(val("as")))};
-  for (const k of ["hy","hr","ay","ar"]) body[k] = clear || val(k) === "" ? null : Number(val(k));
+  for (const k of ["hc","ac"]) body[k] = clear ? [] : [...$(k + "-" + id).querySelectorAll(".prow")].map(r => [r.querySelector("input").value.trim(), r.querySelector("select").value]);
   body.label = (m.stage ? m.stage + ": " : "المجموعة " + m.g + ": ") + ((m.stage && val("h")) || m.h) + " × " + ((m.stage && val("a")) || m.a);
   if (m.stage){
     body.h = val("h") || null; body.a = val("a") || null;
@@ -431,6 +457,8 @@ async function saveMatch(id, clear, btn){
 }
 $("v-admin").addEventListener("click", async e => {
   const t = e.target;
+  if (t.dataset.addcard){ const box = $(t.dataset.addcard); if (box.children.length < 20){ box.insertAdjacentHTML("beforeend", cardRow("", "y")); box.lastElementChild.querySelector("input").focus(); } return; }
+  if (t.hasAttribute("data-delcard")){ t.closest(".prow").remove(); return; }
   if (t.id === "login"){
     const pw = $("pw").value; if (!pw) return;
     t.disabled = true; $("login-st").className = "st"; $("login-st").textContent = "جارٍ التحقق…";
