@@ -60,6 +60,8 @@ input[type=search]{width:100%;font:1rem var(--body);padding:12px 14px;border:1.5
 .teamhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-top:20px}
 .teamhead strong{font-family:var(--display);font-weight:800;font-size:1.3rem}
 .tag{font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--ink);white-space:nowrap}
+.tag.off{background:#d0342c;color:#fff}
+.m.off .teams{opacity:.55;text-decoration:line-through}
 .tag.ko{background:var(--accent);color:#1d1400}
 .day{font-weight:600;color:var(--muted);font-size:.9rem;margin:18px 0 6px}
 .list{display:flex;flex-direction:column;gap:8px}
@@ -199,7 +201,7 @@ const MATCHES = [
   {id:"m9",  d:"2026-12-22", t:"17:30", g:"أ", h:"التحدي",       a:"أهلي ديرعطية", hs:null, as:null},
   {id:"m10", d:"2026-12-22", t:"18:30", g:"أ", h:"الحميرة",      a:"الصعب",        hs:null, as:null},
   {id:"m11", d:"2026-12-21", t:"17:30", g:"ب", h:"قارة",         a:"الشباب",       hs:null, as:null},
-  {id:"m12", d:"2026-12-21", t:"18:30", g:"ب", h:"الملكي",       a:"المحبة",       hs:null, as:null},
+  {id:"m12", x:true, d:"2026-12-21", t:"18:30", g:"ب", h:"الملكي",       a:"المحبة",       hs:null, as:null},
   // الأدوار النهائية: يختار المنظّم الفريقين من صفحة إدخال النتائج بعد انتهاء المجموعات
   {id:"m13", d:"2026-12-24", t:"17:30", stage:"نصف النهائي", h:"أول المجموعة أ", a:"ثاني المجموعة ب", hs:null, as:null},
   {id:"m14", d:"2026-12-24", t:"18:30", stage:"نصف النهائي", h:"أول المجموعة ب", a:"ثاني المجموعة أ", hs:null, as:null},
@@ -229,15 +231,16 @@ try { const s = localStorage.getItem("dorri-team"); if (TEAMS.includes(s)) selec
 
 function matchRow(m){
   const name = t => t === selected ? `<mark>${esc(t)}</mark>` : esc(t);
-  const played = m.hs != null && m.as != null;
+  const played = !m.x && m.hs != null && m.as != null;
   const mid = played ? `<span class="score"><b>${m.hs}</b><i>-</i><b>${m.as}</b></span>` : `<span class="x">×</span>`;
   let tag = m.stage ? `<span class="tag ko">${esc(m.stage)}</span>` : `<span class="tag">المجموعة ${esc(m.g)}</span>`;
   if (played && m.hp != null && m.ap != null)
     tag += `<span class="tag">فاز ${esc(m.hp > m.ap ? m.h : m.a)} بركلات الترجيح ${Math.max(m.hp, m.ap)} - ${Math.min(m.hp, m.ap)}</span>`;
+  if (m.x) tag += `<span class="tag off">ملغاة</span>`;
   const mine = selected && (m.h === selected || m.a === selected);
   const pcs = [["hc", m.h], ["ac", m.a]].map(([k, team]) => (m[k] || []).map(([n, ty]) =>
     `<span>${CQ[ty] || ""} ${esc(n || "لاعب")} (${esc(team)})</span>`).join("")).join("");
-  return `<div class="m${mine ? " mine" : ""}">
+  return `<div class="m${mine ? " mine" : ""}${m.x ? " off" : ""}">
     <div class="time">${timeLabel(m.t)}</div>
     <div><div class="teams"><span>${name(m.h)}</span>${mid}<span>${name(m.a)}</span></div>
     <div class="meta">${tag}</div>${pcs ? `<div class="pc">${pcs}</div>` : ""}</div></div>`;
@@ -273,6 +276,7 @@ function standings(g){
   const rows = GROUPS[g].map((t,i) => ({t, i, p:0, w:0, d:0, l:0, gf:0, ga:0, pts:0, y:0, r:0}));
   const get = t => rows.find(r => r.t === t);
   for (const m of MATCHES){
+    if (m.x) continue; // مباراة ملغاة: لا تُحسب نتيجتها ولا بطاقاتها
     if (m.g === g){ const H0 = get(m.h), A0 = get(m.a); if (H0){ H0.y += m.hy || 0; H0.r += m.hr || 0; } if (A0){ A0.y += m.ay || 0; A0.r += m.ar || 0; } }
     if (m.g !== g || m.hs == null || m.as == null) continue;
     const H = get(m.h), A = get(m.a); if (!H || !A) continue;
@@ -295,11 +299,11 @@ function standings(g){
     if (tied.length > 1){
       const o = {}; tied.forEach(r => o[r.t] = {pts:0, gd:0, gf:0});
       for (const m of MATCHES){
-        if (m.g !== g || m.hs == null || m.as == null || !o[m.h] || !o[m.a]) continue;
+        if (m.x || m.g !== g || m.hs == null || m.as == null || !o[m.h] || !o[m.a]) continue;
         o[m.h].gf += m.hs; o[m.a].gf += m.as; o[m.h].gd += m.hs - m.as; o[m.a].gd += m.as - m.hs;
         if (m.hs > m.as) o[m.h].pts += 3; else if (m.hs < m.as) o[m.a].pts += 3; else { o[m.h].pts++; o[m.a].pts++; }
       }
-      if (tied.length >= 3 && tied.every(r => r.p === GROUPS[g].length - 1))
+      if (tied.length >= 3 && tied.every(r => r.p === MATCHES.filter(m => m.g === g && !m.x && (m.h === r.t || m.a === r.t)).length))
         tied.forEach(r => { r.fp = tied.some(q => q !== r && o[q.t].pts === o[r.t].pts && o[q.t].gd === o[r.t].gd && fp(q) === fp(r)); });
       tied.sort((x,y) => o[y.t].pts - o[x.t].pts || o[y.t].gd - o[x.t].gd || (tied.length >= 3 ? fp(x) - fp(y) : 0) || o[y.t].gf - o[x.t].gf || gd(y) - gd(x) || y.gf - x.gf || x.i - y.i);
     }
@@ -400,6 +404,7 @@ function renderAdmin(){
   let html = `<h2>إدخال النتائج</h2><p class="note">اكتب أهداف كل فريق، وأضف بطاقة لكل لاعب أُنذر أو طُرد (اسمه ونوع البطاقة)، ثم اضغط «حفظ». اللاعب الذي نال إنذارين في المباراة نفسها يُسجَّل مرة واحدة بنوع «صفراوان = حمراء» وتُحسب له بطاقة حمراء واحدة. الترتيب يتحدث عند الجميع مباشرة. في نصف النهائي والنهائي اختر الفريقين أولًا، وإذا انتهت المباراة بالتعادل اكتب نتيجة ركلات الترجيح.</p>`, last = "";
   for (const m of sorted){
     if (m.d !== last){ if (last) html += "</div>"; html += `<div class="day">${dayLabel(m.d)}</div><div class="list">`; last = m.d; }
+    if (m.x){ html += `<div class="arow"><span class="tag off">ملغاة</span><div class="aline"><span>${esc(m.h)}</span><span class="x">×</span><span>${esc(m.a)}</span></div><p class="st" style="margin:0">هذه المباراة ملغاة ولا تُحسب نتيجتها.</p></div>`; continue; }
     const v = x => x == null ? "" : x;
     const H = m.stage ? `<select id="h-${m.id}" aria-label="الفريق الأول">${opt(m.h, m.h0)}</select>` : `<span>${esc(m.h)}</span>`;
     const A = m.stage ? `<select id="a-${m.id}" aria-label="الفريق الثاني">${opt(m.a, m.a0)}</select>` : `<span>${esc(m.a)}</span>`;
