@@ -131,6 +131,16 @@ function doPost(e) {
     if (h) rec.h = h;
     if (a) rec.a = a;
     if (w) rec.w = w;
+    // aw = الجوائز الفردية بالترتيب: أفضل لاعب في البطولة، أفضل لاعب ناشئ، أفضل حارس، أفضل إداري
+    if (Array.isArray(b.aw)) {
+      if (b.aw.length !== 4) return out_({ ok: false, error: 'bad_request' });
+      var aw = [];
+      for (var ai = 0; ai < 4; ai++) {
+        if (typeof b.aw[ai] !== 'string' || b.aw[ai].trim().length > 50) return out_({ ok: false, error: 'bad_request' });
+        aw.push(b.aw[ai].trim());
+      }
+      if (aw.join('')) rec.aw = aw;
+    }
     if (Object.keys(rec).length) s[b.id] = rec; else delete s[b.id];
     try { props_().setProperty('SCORES', JSON.stringify(s)); } catch (err2) { return out_({ ok: false, error: 'too_big' }); }
     var label = (typeof b.label === 'string') ? b.label.slice(0, 120) : String(b.id);
