@@ -60,6 +60,17 @@ input[type=search]{width:100%;font:1rem var(--body);padding:12px 14px;border:1.5
 .teamhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-top:20px}
 .teamhead strong{font-family:var(--display);font-weight:800;font-size:1.3rem}
 .tag{font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--ink);white-space:nowrap}
+.champ{background:var(--pitch);color:var(--pitch-ink);border-radius:14px;padding:16px 14px;text-align:center;margin:14px 0 0}
+.champ .cup{font-size:2.8rem;line-height:1.1}
+.champ strong{display:block;font:800 1.5rem var(--display);color:#f0b03f;margin:4px 0}
+.champ p{margin:2px 0;font-size:.95rem}
+.champ dl{margin:0;display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.champ dl.sep{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.25)}
+.champ dt{font-size:.78rem;opacity:.85}
+.champ dd{margin:2px 0 0;font:600 1.02rem var(--display);color:#f0b03f}
+.awin{display:grid;gap:8px;margin:0 0 10px}
+.awin label{display:grid;gap:3px;font-size:.85rem;color:var(--muted)}
+.awin input{font:1rem var(--body);padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .tag.off{background:#d0342c;color:#fff}
 .m.off .teams{opacity:.55;text-decoration:line-through}
 .tag.ko{background:var(--accent);color:#1d1400}
@@ -147,7 +158,7 @@ footer a,.back{color:var(--muted)}
 </div></div>
 <main class="wrap">
   <p class="demo" id="demo" hidden>نسخة تجريبية للفحص: المجموعات والتواريخ هنا غير حقيقية، وستُستبدل بعد القرعة.</p>
-  <p class="demo"><strong>تنبيه:</strong> بسبب سوء الأحوال الجوية تأجّلت مباراتا الخميس 17 كانون الأول إلى الأحد 20 كانون الأول، ومباراتا الأحد إلى الثلاثاء 22 كانون الأول. نصف النهائي يوم السبت 26 كانون الأول الساعة 5 و6 مساءً، والنهائي يوم الاثنين 28 كانون الأول الساعة 5 مساءً.</p>
+  <div class="champ" id="champ" hidden></div>
 
   <section id="v-my-team">
     <h2>اختر فريقك</h2>
@@ -230,7 +241,7 @@ let selected = null;
 try { const s = localStorage.getItem("dorri-team"); if (TEAMS.includes(s)) selected = s; } catch(e){}
 
 function matchRow(m){
-  const name = t => t === selected ? `<mark>${esc(t)}</mark>` : esc(t);
+  const name = t => (t === selected ? `<mark>${esc(t)}</mark>` : esc(t)) + (m.w && m.w === t ? ` <span title="بطل الدوري">🏆</span>` : "");
   const played = !m.x && m.hs != null && m.as != null;
   const mid = played ? `<span class="score"><b>${m.hs}</b><i>-</i><b>${m.as}</b></span>` : `<span class="x">×</span>`;
   let tag = m.stage ? `<span class="tag ko">${esc(m.stage)}</span>` : `<span class="tag">المجموعة ${esc(m.g)}</span>`;
@@ -363,9 +374,22 @@ function applyScores(sc){
     for (const k of ["hy","hr","ay","ar"]) m[k] = s && s[k] ? s[k] : null;
     for (const k of ["hc","ac"]) m[k] = s && Array.isArray(s[k]) && s[k].length ? s[k] : null;
     if (m.stage){ m.h = (s && s.h) || m.h0; m.a = (s && s.a) || m.a0; }
+    m.w = (s && s.w) || null;
+    m.aw = s && Array.isArray(s.aw) ? s.aw : null;
   }
+  renderChamp();
   try { localStorage.setItem("dorri-scores", JSON.stringify(sc || {})); } catch(e){}
   renderMine(); renderAll(); renderGroups();
+}
+// لوحة التهنئة: تظهر بعد أن يختار المنظّم الفائز في النهائي أو يكتب الجوائز الفردية
+const AWARDS = ["أفضل لاعب في البطولة", "أفضل لاعب ناشئ", "أفضل حارس مرمى", "أفضل إداري"];
+function renderChamp(){
+  const f = MATCHES.find(m => m.stage === "النهائي"), el = $("champ");
+  const won = f && f.w && (f.w === f.h || f.w === f.a);
+  const aw = f && f.aw ? AWARDS.map((l, i) => f.aw[i] ? `<div><dt>${l}</dt><dd>${esc(f.aw[i])}</dd></div>` : "").join("") : "";
+  el.hidden = !won && !aw;
+  el.innerHTML = (won ? `<div class="cup">🏆</div><p>مبارك لفريق</p><strong>${esc(f.w)}</strong><p>بطل دوري ديرعطية لكرة القدم</p><p style="opacity:.85;margin-top:8px">وكل التقدير لفريق ${esc(f.w === f.h ? f.a : f.h)} وصيف البطولة.</p>` : "")
+    + (aw ? `<dl class="${won ? "sep" : ""}">${aw}</dl>` : "");
 }
 async function post(body){
   const r = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
@@ -416,6 +440,9 @@ function renderAdmin(){
       ${m.stage ? `<div class="aline"><span class="st">ركلات الترجيح (عند التعادل فقط):</span>
         <input type="number" inputmode="numeric" min="0" max="99" id="hp-${m.id}" value="${v(m.hp)}" aria-label="ركلات ترجيح الفريق الأول">
         <span class="x">-</span><input type="number" inputmode="numeric" min="0" max="99" id="ap-${m.id}" value="${v(m.ap)}" aria-label="ركلات ترجيح الفريق الثاني"></div>` : ""}
+      ${m.stage === "النهائي" ? `<div class="aline"><span class="st">الفائز بالبطولة (اختره بعد نهاية المباراة):</span>
+        <select id="w-${m.id}" aria-label="الفائز بالبطولة"><option value="">لم يُحدَّد بعد</option>${[m.h, m.a].filter(t => TEAMS.includes(t)).map(t => `<option${t === m.w ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
+        <div class="awin">${AWARDS.map((l, i) => `<label>${l}<input type="text" maxlength="50" id="aw${i}-${m.id}" value="${esc((m.aw && m.aw[i]) || "")}" placeholder="الاسم (والفريق إن أردت)"></label>`).join("")}</div>` : ""}
       ${[["h","hc"],["a","ac"]].map(([side,ck]) => `<div class="pbox"><span class="st">بطاقات ${esc(m[side])}:</span>
         <div id="${ck}-${m.id}">${cardList(m, ck).map(c => cardRow(c[0], c[1])).join("")}</div>
         <button class="btn ghost sm" data-addcard="${ck}-${m.id}">+ بطاقة للاعب</button></div>`).join("")}
@@ -447,6 +474,7 @@ async function saveMatch(id, clear, btn){
   body.label = (m.stage ? m.stage + ": " : "المجموعة " + m.g + ": ") + ((m.stage && val("h")) || m.h) + " × " + ((m.stage && val("a")) || m.a);
   if (m.stage){
     body.h = val("h") || null; body.a = val("a") || null;
+    if (m.stage === "النهائي"){ body.w = clear ? null : (val("w") || null); body.aw = AWARDS.map((l, i) => clear ? "" : val("aw" + i)); }
     body.hp = clear || val("hp") === "" ? null : Number(val("hp"));
     body.ap = clear || val("ap") === "" ? null : Number(val("ap"));
     if ((body.hp === null) !== (body.ap === null) || (body.hp !== null && (body.hs === null || body.hs !== body.as || body.hp === body.ap))){
