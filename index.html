@@ -385,11 +385,16 @@ function applyScores(sc){
 const AWARDS = ["أفضل لاعب في البطولة", "أفضل لاعب ناشئ", "أفضل حارس مرمى", "أفضل إداري"];
 function renderChamp(){
   const f = MATCHES.find(m => m.stage === "النهائي"), el = $("champ");
-  const won = f && f.w && (f.w === f.h || f.w === f.a);
-  const aw = f && f.aw ? AWARDS.map((l, i) => f.aw[i] ? `<div><dt>${l}</dt><dd>${esc(f.aw[i])}</dd></div>` : "").join("") : "";
-  el.hidden = !won && !aw;
-  el.innerHTML = (won ? `<div class="cup">🏆</div><p>مبارك لفريق</p><strong>${esc(f.w)}</strong><p>بطل دوري ديرعطية لكرة القدم</p><p style="opacity:.85;margin-top:8px">وكل التقدير لفريق ${esc(f.w === f.h ? f.a : f.h)} وصيف البطولة.</p>` : "")
-    + (aw ? `<dl class="${won ? "sep" : ""}">${aw}</dl>` : "");
+  if (!f){ el.hidden = true; return; }
+  const won = f.w && (f.w === f.h || f.w === f.a);
+  const real = TEAMS.includes(f.h) && TEAMS.includes(f.a);
+  const wait = `<span style="opacity:.6;color:inherit;font-weight:400">يُعلن بعد النهائي</span>`;
+  const aw = AWARDS.map((l, i) => `<div><dt>${l}</dt><dd>${f.aw && f.aw[i] ? esc(f.aw[i]) : wait}</dd></div>`).join("");
+  el.hidden = false;
+  el.innerHTML = (won
+    ? `<div class="cup">🏆</div><p>مبارك لفريق</p><strong>${esc(f.w)}</strong><p>بطل دوري ديرعطية لكرة القدم</p><p style="opacity:.85;margin-top:8px">وكل التقدير لفريق ${esc(f.w === f.h ? f.a : f.h)} وصيف البطولة.</p>`
+    : `<div class="cup">🏆</div><p>بطل دوري ديرعطية لكرة القدم</p><strong>من يرفع الكأس؟</strong>${real ? `<p>${esc(f.h)} × ${esc(f.a)}</p>` : ""}<p style="opacity:.85;margin-top:8px">يُعلن البطل هنا فور نهاية المباراة النهائية.</p>`)
+    + `<dl class="sep">${aw}</dl>`;
 }
 async function post(body){
   const r = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
