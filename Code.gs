@@ -121,7 +121,7 @@ function doPost(e) {
       }
     }
     var name = function (v) { return (typeof v === 'string' && v.length > 0 && v.length <= 40) ? v : null; };
-    var h = name(b.h), a = name(b.a);
+    var h = name(b.h), a = name(b.a), w = name(b.w); // w = الفائز بالبطولة (يختاره المنظّم في النهائي)
 
     var rec = {};
     if (hs !== null) { rec.hs = hs; rec.as = as; }
@@ -130,6 +130,7 @@ function doPost(e) {
     for (var k3 in lists) rec[k3] = lists[k3];
     if (h) rec.h = h;
     if (a) rec.a = a;
+    if (w) rec.w = w;
     if (Object.keys(rec).length) s[b.id] = rec; else delete s[b.id];
     try { props_().setProperty('SCORES', JSON.stringify(s)); } catch (err2) { return out_({ ok: false, error: 'too_big' }); }
     var label = (typeof b.label === 'string') ? b.label.slice(0, 120) : String(b.id);
